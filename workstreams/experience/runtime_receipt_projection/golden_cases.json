@@ -1,0 +1,83 @@
+{
+  "schema": "runtime_receipt_projection_fixtures.v1",
+  "cases": [
+    {
+      "id": "confirmed-halt-then-contact-loss",
+      "run_id": "run-a",
+      "events": [
+        {"kind": "run_started", "run_id": "run-a"},
+        {"kind": "step_count_reported", "run_id": "run-a", "in_flight": 2},
+        {"kind": "halt_requested", "run_id": "run-a", "request_id": "halt-a"},
+        {"kind": "halt_acknowledged", "run_id": "run-a", "request_id": "halt-a"},
+        {"kind": "contact_lost", "run_id": "run-a"}
+      ],
+      "expected": {
+        "status": "halt_confirmed",
+        "known": {
+          "halt_requested": true,
+          "halt_confirmed": true,
+          "contact_lost": true,
+          "last_reported_in_flight_steps": 2
+        },
+        "unknown": ["current_activity", "started_step_outcome"]
+      }
+    },
+    {
+      "id": "lost-contact-count-absent",
+      "run_id": "run-a",
+      "events": [
+        {"kind": "run_started", "run_id": "run-a"},
+        {"kind": "halt_requested", "run_id": "run-a", "request_id": "halt-a"},
+        {"kind": "contact_lost", "run_id": "run-a"}
+      ],
+      "expected": {
+        "status": "contact_lost",
+        "known": {"halt_requested": true, "contact_lost": true},
+        "unknown": ["halt_confirmation", "current_activity"]
+      }
+    },
+    {
+      "id": "lost-contact-reported-zero",
+      "run_id": "run-a",
+      "events": [
+        {"kind": "run_started", "run_id": "run-a"},
+        {"kind": "halt_requested", "run_id": "run-a", "request_id": "halt-a"},
+        {"kind": "step_count_reported", "run_id": "run-a", "in_flight": 0},
+        {"kind": "contact_lost", "run_id": "run-a"}
+      ],
+      "expected": {
+        "status": "contact_lost",
+        "known": {"halt_requested": true, "contact_lost": true, "last_reported_in_flight_steps": 0},
+        "unknown": ["halt_confirmation", "current_activity"]
+      }
+    },
+    {
+      "id": "wrong-request-acknowledgment",
+      "run_id": "run-a",
+      "events": [
+        {"kind": "run_started", "run_id": "run-a"},
+        {"kind": "halt_requested", "run_id": "run-a", "request_id": "halt-a"},
+        {"kind": "halt_acknowledged", "run_id": "run-a", "request_id": "halt-b"}
+      ],
+      "expected": {
+        "status": "halt_requested",
+        "known": {"halt_requested": true},
+        "unknown": ["halt_confirmation"]
+      }
+    },
+    {
+      "id": "wrong-run-acknowledgment",
+      "run_id": "run-a",
+      "events": [
+        {"kind": "run_started", "run_id": "run-a"},
+        {"kind": "halt_requested", "run_id": "run-a", "request_id": "halt-a"},
+        {"kind": "halt_acknowledged", "run_id": "run-b", "request_id": "halt-a"}
+      ],
+      "expected": {
+        "status": "halt_requested",
+        "known": {"halt_requested": true},
+        "unknown": ["halt_confirmation"]
+      }
+    }
+  ]
+}
