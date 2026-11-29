@@ -114,6 +114,32 @@ class ReconciliationTests(unittest.TestCase):
         regression = {**source, "steps": [*steps, {**steps[0], "step": 4}]}
         self.assertIsNone(reconcile_transcript(regression))
 
+    def test_same_observation_cannot_establish_order_of_confirmation_and_loss(
+        self,
+    ) -> None:
+        from workstreams.experience.transcript_dryrun_checks.reconcile import (
+            Reconciliation,
+            reconcile_transcript,
+        )
+
+        source = build_transcript("normal")
+        steps = source["steps"]
+        for facts in (
+            ["stop_confirmed", "contact_lost"],
+            ["contact_lost", "stop_confirmed"],
+        ):
+            with self.subTest(facts=facts):
+                combined = {**steps[-1], "facts": facts}
+                self.assertEqual(
+                    reconcile_transcript({**source, "steps": [*steps[:-1], combined]}),
+                    Reconciliation("ambiguous", False),
+                )
+                later = {**combined, "step": 4}
+                self.assertEqual(
+                    reconcile_transcript({**source, "steps": [*steps, later]}),
+                    Reconciliation("ambiguous", True),
+                )
+
     def test_contact_loss_preserves_only_previously_supported_confirmation(
         self,
     ) -> None:

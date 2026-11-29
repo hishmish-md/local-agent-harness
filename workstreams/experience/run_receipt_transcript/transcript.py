@@ -68,10 +68,24 @@ def _steps(frames: tuple[replay_cli.Frame, ...]) -> list[Step]:
         unknown = receipt["unknown"]
         if not isinstance(known, dict) or not isinstance(unknown, list):
             raise TranscriptUnavailable
+        if (status == "halt_requested" and known.get("halt_requested") is False) or (
+            status == "completed" and known.get("run_completed") is False
+        ):
+            raise TranscriptUnavailable
         if status == "halt_confirmed" and (
             known.get("halt_confirmed") is not True or "halt_confirmation" in unknown
         ):
             raise TranscriptUnavailable
+        loss_observed = known.get("contact_lost") is True
+        if status == "halt_confirmed" and previous != status:
+            if contact_was_lost or previous != "halt_requested":
+                raise TranscriptUnavailable
+            if loss_observed:
+                # A single observation cannot establish which came first.
+                status = "contact_lost"
+                unknown = [*unknown, "halt_confirmation", "current_activity"]
+            elif event != "halt_acknowledged":
+                raise TranscriptUnavailable
         counts = _counts(known)
         facts: list[str] = []
         if event == "run_started" and status == "running" and previous != status:
@@ -79,8 +93,6 @@ def _steps(frames: tuple[replay_cli.Frame, ...]) -> list[Step]:
         if status == "halt_requested" and previous != status:
             facts.append("stop_requested")
         if status == "halt_confirmed" and previous != status:
-            if previous != "halt_requested" or event != "halt_acknowledged":
-                raise TranscriptUnavailable
             facts.append("stop_confirmed")
         if event == "halt_acknowledged" and previous == status == "halt_requested":
             facts.append("stop_unconfirmed_after_ack")
@@ -88,7 +100,7 @@ def _steps(frames: tuple[replay_cli.Frame, ...]) -> list[Step]:
             facts.append("run_completed")
         if event == "step_count_reported" and "last_reported_in_flight_steps" in counts:
             facts.append("in_flight_count_reported")
-        if known.get("contact_lost") is True and not contact_was_lost:
+        if loss_observed and not contact_was_lost:
             facts.append("contact_lost")
             contact_was_lost = True
         steps.append(

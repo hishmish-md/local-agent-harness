@@ -150,6 +150,104 @@ class TranscriptTests(unittest.TestCase):
             {**receipt, "unknown": ["halt_confirmation", *receipt["unknown"]]}
         )
 
+    def test_requested_status_refuses_explicit_false_without_partial_transcript(
+        self,
+    ) -> None:
+        start, requested, _ = replay_cli.replay("normal")
+        self.assertEqual(requested["receipt"]["known"].get("halt_requested"), True)
+        contradicted: replay_cli.Frame = {
+            **requested,
+            "receipt": {**requested["receipt"], "known": {"halt_requested": False}},
+        }
+        error = io.StringIO()
+        with (
+            patch.object(replay_cli, "replay", return_value=(start, contradicted)),
+            patch.object(sys, "stderr", error),
+        ):
+            self.assertEqual(_in_process_demo("normal"), (2, _REFUSAL))
+        self.assertEqual(error.getvalue(), "")
+
+    def test_completed_status_refuses_explicit_false_without_partial_transcript(
+        self,
+    ) -> None:
+        start = replay_cli.replay("normal")[0]
+        completed: replay_cli.Frame = {
+            "step": 2,
+            "event": "run_completed",
+            "receipt": {
+                "status": "completed",
+                "known": {"run_completed": False},
+                "unknown": [],
+            },
+        }
+        error = io.StringIO()
+        with (
+            patch.object(replay_cli, "replay", return_value=(start, completed)),
+            patch.object(sys, "stderr", error),
+        ):
+            self.assertEqual(_in_process_demo("normal"), (2, _REFUSAL))
+        self.assertEqual(error.getvalue(), "")
+
+    def test_confirmation_observed_with_loss_does_not_establish_stop(self) -> None:
+        start, requested, confirmed = replay_cli.replay("normal")
+        combined: replay_cli.Frame = {
+            **confirmed,
+            "receipt": {
+                **confirmed["receipt"],
+                "known": {**confirmed["receipt"]["known"], "contact_lost": True},
+                "unknown": ["current_activity", "started_step_outcome"],
+            },
+        }
+        for event in ("halt_acknowledged", "contact_lost"):
+            with (
+                self.subTest(event=event),
+                patch.object(
+                    replay_cli,
+                    "replay",
+                    return_value=(start, requested, {**combined, "event": event}),
+                ),
+            ):
+                code, raw = _in_process_demo("normal")
+            self.assertEqual(code, 0)
+            self.assertEqual(
+                json.loads(raw)["steps"][-1],
+                _step(
+                    3,
+                    "contact_lost",
+                    "contact_lost",
+                    ["halt_confirmation", "current_activity", "started_step_outcome"],
+                ),
+            )
+            self.assertNotIn(b"stop_confirmed", raw)
+
+    def test_later_contact_loss_preserves_earlier_confirmation(self) -> None:
+        frames = replay_cli.replay("normal")
+        confirmed = frames[-1]["receipt"]
+        lost: replay_cli.Frame = {
+            "step": 4,
+            "event": "contact_lost",
+            "receipt": {
+                **confirmed,
+                "known": {**confirmed["known"], "contact_lost": True},
+                "unknown": ["current_activity", "started_step_outcome"],
+            },
+        }
+        with patch.object(replay_cli, "replay", return_value=(*frames, lost)):
+            code, raw = _in_process_demo("normal")
+        self.assertEqual(code, 0)
+        self.assertEqual(
+            json.loads(raw)["steps"],
+            [
+                *_EXPECTED["normal"],
+                _step(
+                    4,
+                    "halt_confirmed",
+                    "contact_lost",
+                    ["current_activity", "started_step_outcome"],
+                ),
+            ],
+        )
+
     def test_count_kinds_are_separate_and_zero_is_retained(self) -> None:
         frames = replay_cli.replay("contact-loss")
         with_completed: replay_cli.Frame = {

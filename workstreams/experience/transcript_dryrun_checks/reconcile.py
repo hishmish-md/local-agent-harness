@@ -24,6 +24,7 @@ def reconcile_transcript(value: object) -> Reconciliation | None:
     for step in value["steps"]:
         status, facts, unknown = step["status"], step["facts"], step["unknown"]
         confirmation = "stop_confirmed" in facts
+        loss_observed = status == "contact_lost" or "contact_lost" in facts
         unconfirmed = (
             "halt_confirmation" in unknown or "stop_unconfirmed_after_ack" in facts
         )
@@ -37,13 +38,13 @@ def reconcile_transcript(value: object) -> Reconciliation | None:
         if confirmation and not confirmed:
             if lost:
                 return None
-            if previous == "halt_requested":
+            if previous == "halt_requested" and not loss_observed:
                 confirmed = True
             else:
                 missing_support = True
         if status == "halt_confirmed" and not confirmed:
             missing_support = True
-        if status == "contact_lost" or "contact_lost" in facts:
+        if loss_observed:
             lost = True
         previous = status
 
