@@ -1,0 +1,1353 @@
+{
+  "schema": "rust_plan_parity_golden_v1",
+  "schema_version": 1,
+  "base_sha": "014b5f54c2e01d2c1f04d2c2af61e3a4a2edddab",
+  "cases": [
+    {
+      "case_id": "unchanged_matching_consent",
+      "category": "reference_parity",
+      "input": {
+        "envelope": {
+          "schema": "dryrun_plan_envelope_v1",
+          "schema_version": 1,
+          "planner_schema": "offline_dryrun_plan_v1",
+          "alias": "valid",
+          "status": "ok",
+          "exit_code": 0,
+          "simulated": true,
+          "executed": false,
+          "execution_mode": "simulated_not_executed",
+          "skill_id": "fixture-skill-alpha",
+          "reason": "none",
+          "steps": [
+            {
+              "order": 1,
+              "step_id": "step-inspect",
+              "kind": "inspect_manifest",
+              "target": "fixture://skill/manifest",
+              "mode": "read_only"
+            },
+            {
+              "order": 2,
+              "step_id": "step-validate",
+              "kind": "validate_schema",
+              "target": "fixture://skill/schema",
+              "mode": "read_only"
+            },
+            {
+              "order": 3,
+              "step_id": "step-preview",
+              "kind": "preview_output",
+              "target": "fixture://skill/preview",
+              "mode": "read_only"
+            }
+          ]
+        },
+        "consent": {
+          "consent_schema": "synthetic_plan_consent_v1",
+          "approved_fingerprint": "859b59079366615f6c2a66669403952ad820242bdeec78773e0a7563e6dacb1b",
+          "approved_revision": 1,
+          "scope": "simulated_dryrun_only",
+          "live_actions_allowed": false
+        },
+        "current_revision": 1
+      },
+      "forbidden_echo_markers": [],
+      "expected": {
+        "preview_exit": 0,
+        "preview_card": {
+          "schema": "plan_preview_card_v1",
+          "status": "preview_ready",
+          "exit_code": 0,
+          "simulated": true,
+          "executed": false,
+          "execution_triggered": false,
+          "live_action_authorized": false,
+          "advisory": "review_simulated_steps_only",
+          "alias": "valid",
+          "skill_id": "fixture-skill-alpha",
+          "step_count": 3,
+          "reason": "none",
+          "steps": [
+            {
+              "order": 1,
+              "step_id": "step-inspect",
+              "kind": "inspect_manifest",
+              "target": "fixture://skill/manifest",
+              "mode": "read_only"
+            },
+            {
+              "order": 2,
+              "step_id": "step-validate",
+              "kind": "validate_schema",
+              "target": "fixture://skill/schema",
+              "mode": "read_only"
+            },
+            {
+              "order": 3,
+              "step_id": "step-preview",
+              "kind": "preview_output",
+              "target": "fixture://skill/preview",
+              "mode": "read_only"
+            }
+          ]
+        },
+        "preview_text": "Plan Preview Card (plan_preview_card_v1)\nStatus: Preview ready (simulated only, not executed)\nExecution: Not triggered (live actions not authorized)\nRecommendation: Review simulated read-only steps before any separate approval\nSkill: fixture-skill-alpha\nAlias: valid\nStep Count: 3\nSteps:\n  1. step-inspect | inspect_manifest | fixture://skill/manifest [read_only]\n  2. step-validate | validate_schema | fixture://skill/schema [read_only]\n  3. step-preview | preview_output | fixture://skill/preview [read_only]",
+        "contract_exit": 0,
+        "controller_input": {
+          "schema": "plan_controller_input_v1",
+          "schema_version": 1,
+          "status": "accepted_simulated",
+          "exit_code": 0,
+          "controller_eligible": true,
+          "simulated": true,
+          "executed": false,
+          "execution_triggered": false,
+          "live_action_authorized": false,
+          "advisory": "simulated_dryrun_input_only",
+          "alias": "valid",
+          "skill_id": "fixture-skill-alpha",
+          "approved_revision": 1,
+          "plan_fingerprint": "859b59079366615f6c2a66669403952ad820242bdeec78773e0a7563e6dacb1b",
+          "reason": "none",
+          "steps": [
+            {
+              "order": 1,
+              "step_id": "step-inspect",
+              "kind": "inspect_manifest",
+              "target": "fixture://skill/manifest",
+              "mode": "read_only"
+            },
+            {
+              "order": 2,
+              "step_id": "step-validate",
+              "kind": "validate_schema",
+              "target": "fixture://skill/schema",
+              "mode": "read_only"
+            },
+            {
+              "order": 3,
+              "step_id": "step-preview",
+              "kind": "preview_output",
+              "target": "fixture://skill/preview",
+              "mode": "read_only"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "case_id": "reordered_steps",
+      "category": "reference_parity",
+      "input": {
+        "envelope": {
+          "schema": "dryrun_plan_envelope_v1",
+          "schema_version": 1,
+          "planner_schema": "offline_dryrun_plan_v1",
+          "alias": "reordered",
+          "status": "ok",
+          "exit_code": 0,
+          "simulated": true,
+          "executed": false,
+          "execution_mode": "simulated_not_executed",
+          "skill_id": "fixture-skill-alpha",
+          "reason": "none",
+          "steps": [
+            {
+              "order": 1,
+              "step_id": "step-validate",
+              "kind": "validate_schema",
+              "target": "fixture://skill/schema",
+              "mode": "read_only"
+            },
+            {
+              "order": 2,
+              "step_id": "step-inspect",
+              "kind": "inspect_manifest",
+              "target": "fixture://skill/manifest",
+              "mode": "read_only"
+            },
+            {
+              "order": 3,
+              "step_id": "step-preview",
+              "kind": "preview_output",
+              "target": "fixture://skill/preview",
+              "mode": "read_only"
+            }
+          ]
+        },
+        "consent": {
+          "consent_schema": "synthetic_plan_consent_v1",
+          "approved_fingerprint": "859b59079366615f6c2a66669403952ad820242bdeec78773e0a7563e6dacb1b",
+          "approved_revision": 1,
+          "scope": "simulated_dryrun_only",
+          "live_actions_allowed": false
+        },
+        "current_revision": 1
+      },
+      "forbidden_echo_markers": [],
+      "expected": {
+        "preview_exit": 2,
+        "preview_card": {
+          "schema": "plan_preview_card_v1",
+          "status": "refused",
+          "exit_code": 2,
+          "simulated": true,
+          "executed": false,
+          "execution_triggered": false,
+          "live_action_authorized": false,
+          "advisory": "do_not_proceed_inspect_reason",
+          "alias": "reordered",
+          "skill_id": null,
+          "step_count": 0,
+          "reason": "plan_order_or_content_mismatch",
+          "steps": []
+        },
+        "preview_text": "Plan Preview Card (plan_preview_card_v1)\nStatus: Preview unavailable (refused)\nExecution: Not triggered (live actions not authorized)\nRecommendation: Do not proceed; inspect refusal reason code\nReason: plan_order_or_content_mismatch\nStep Count: 0",
+        "contract_exit": 2,
+        "controller_input": {
+          "schema": "plan_controller_input_v1",
+          "schema_version": 1,
+          "status": "rejected",
+          "exit_code": 2,
+          "controller_eligible": false,
+          "simulated": true,
+          "executed": false,
+          "execution_triggered": false,
+          "live_action_authorized": false,
+          "advisory": "do_not_dispatch",
+          "alias": "reordered",
+          "skill_id": null,
+          "approved_revision": null,
+          "plan_fingerprint": null,
+          "reason": "plan_order_or_content_mismatch",
+          "steps": []
+        }
+      }
+    },
+    {
+      "case_id": "same_count_alias_replacement",
+      "category": "reference_parity",
+      "input": {
+        "envelope": {
+          "schema": "dryrun_plan_envelope_v1",
+          "schema_version": 1,
+          "planner_schema": "offline_dryrun_plan_v1",
+          "alias": "valid",
+          "status": "ok",
+          "exit_code": 0,
+          "simulated": true,
+          "executed": false,
+          "execution_mode": "simulated_not_executed",
+          "skill_id": "fixture-skill-alpha",
+          "reason": "none",
+          "steps": [
+            {
+              "order": 1,
+              "step_id": "step-inspect",
+              "kind": "inspect_manifest",
+              "target": "fixture://skill/manifest",
+              "mode": "read_only"
+            },
+            {
+              "order": 2,
+              "step_id": "step-validate",
+              "kind": "validate_schema",
+              "target": "fixture://skill/schema",
+              "mode": "read_only"
+            },
+            {
+              "order": 3,
+              "step_id": "step-preview-alt",
+              "kind": "preview_output",
+              "target": "fixture://skill/preview",
+              "mode": "read_only"
+            }
+          ]
+        },
+        "consent": {
+          "consent_schema": "synthetic_plan_consent_v1",
+          "approved_fingerprint": "859b59079366615f6c2a66669403952ad820242bdeec78773e0a7563e6dacb1b",
+          "approved_revision": 1,
+          "scope": "simulated_dryrun_only",
+          "live_actions_allowed": false
+        },
+        "current_revision": 1
+      },
+      "forbidden_echo_markers": [
+        "step-preview-alt"
+      ],
+      "expected": {
+        "preview_exit": 2,
+        "preview_card": {
+          "schema": "plan_preview_card_v1",
+          "status": "refused",
+          "exit_code": 2,
+          "simulated": true,
+          "executed": false,
+          "execution_triggered": false,
+          "live_action_authorized": false,
+          "advisory": "do_not_proceed_inspect_reason",
+          "alias": "valid",
+          "skill_id": null,
+          "step_count": 0,
+          "reason": "plan_order_or_content_mismatch",
+          "steps": []
+        },
+        "preview_text": "Plan Preview Card (plan_preview_card_v1)\nStatus: Preview unavailable (refused)\nExecution: Not triggered (live actions not authorized)\nRecommendation: Do not proceed; inspect refusal reason code\nReason: plan_order_or_content_mismatch\nStep Count: 0",
+        "contract_exit": 2,
+        "controller_input": {
+          "schema": "plan_controller_input_v1",
+          "schema_version": 1,
+          "status": "rejected",
+          "exit_code": 2,
+          "controller_eligible": false,
+          "simulated": true,
+          "executed": false,
+          "execution_triggered": false,
+          "live_action_authorized": false,
+          "advisory": "do_not_dispatch",
+          "alias": "valid",
+          "skill_id": null,
+          "approved_revision": null,
+          "plan_fingerprint": null,
+          "reason": "plan_order_or_content_mismatch",
+          "steps": []
+        }
+      }
+    },
+    {
+      "case_id": "stale_consent",
+      "category": "reference_parity",
+      "input": {
+        "envelope": {
+          "schema": "dryrun_plan_envelope_v1",
+          "schema_version": 1,
+          "planner_schema": "offline_dryrun_plan_v1",
+          "alias": "valid",
+          "status": "ok",
+          "exit_code": 0,
+          "simulated": true,
+          "executed": false,
+          "execution_mode": "simulated_not_executed",
+          "skill_id": "fixture-skill-alpha",
+          "reason": "none",
+          "steps": [
+            {
+              "order": 1,
+              "step_id": "step-inspect",
+              "kind": "inspect_manifest",
+              "target": "fixture://skill/manifest",
+              "mode": "read_only"
+            },
+            {
+              "order": 2,
+              "step_id": "step-validate",
+              "kind": "validate_schema",
+              "target": "fixture://skill/schema",
+              "mode": "read_only"
+            },
+            {
+              "order": 3,
+              "step_id": "step-preview",
+              "kind": "preview_output",
+              "target": "fixture://skill/preview",
+              "mode": "read_only"
+            }
+          ]
+        },
+        "consent": {
+          "consent_schema": "synthetic_plan_consent_v1",
+          "approved_fingerprint": "859b59079366615f6c2a66669403952ad820242bdeec78773e0a7563e6dacb1b",
+          "approved_revision": 1,
+          "scope": "simulated_dryrun_only",
+          "live_actions_allowed": false
+        },
+        "current_revision": 2
+      },
+      "forbidden_echo_markers": [],
+      "expected": {
+        "preview_exit": 2,
+        "preview_card": {
+          "schema": "plan_preview_card_v1",
+          "status": "refused",
+          "exit_code": 2,
+          "simulated": true,
+          "executed": false,
+          "execution_triggered": false,
+          "live_action_authorized": false,
+          "advisory": "do_not_proceed_inspect_reason",
+          "alias": "valid",
+          "skill_id": null,
+          "step_count": 0,
+          "reason": "stale_consent",
+          "steps": []
+        },
+        "preview_text": "Plan Preview Card (plan_preview_card_v1)\nStatus: Preview unavailable (refused)\nExecution: Not triggered (live actions not authorized)\nRecommendation: Do not proceed; inspect refusal reason code\nReason: stale_consent\nStep Count: 0",
+        "contract_exit": 2,
+        "controller_input": {
+          "schema": "plan_controller_input_v1",
+          "schema_version": 1,
+          "status": "rejected",
+          "exit_code": 2,
+          "controller_eligible": false,
+          "simulated": true,
+          "executed": false,
+          "execution_triggered": false,
+          "live_action_authorized": false,
+          "advisory": "do_not_dispatch",
+          "alias": "valid",
+          "skill_id": null,
+          "approved_revision": null,
+          "plan_fingerprint": null,
+          "reason": "stale_consent",
+          "steps": []
+        }
+      }
+    },
+    {
+      "case_id": "empty_plan_valid_consent",
+      "category": "reference_parity",
+      "input": {
+        "envelope": {
+          "schema": "dryrun_plan_envelope_v1",
+          "schema_version": 1,
+          "planner_schema": "offline_dryrun_plan_v1",
+          "alias": "valid",
+          "status": "ok",
+          "exit_code": 0,
+          "simulated": true,
+          "executed": false,
+          "execution_mode": "simulated_not_executed",
+          "skill_id": "fixture-skill-alpha",
+          "reason": "none",
+          "steps": []
+        },
+        "consent": {
+          "consent_schema": "synthetic_plan_consent_v1",
+          "approved_fingerprint": "859b59079366615f6c2a66669403952ad820242bdeec78773e0a7563e6dacb1b",
+          "approved_revision": 1,
+          "scope": "simulated_dryrun_only",
+          "live_actions_allowed": false
+        },
+        "current_revision": 1
+      },
+      "forbidden_echo_markers": [],
+      "expected": {
+        "preview_exit": 2,
+        "preview_card": {
+          "schema": "plan_preview_card_v1",
+          "status": "refused",
+          "exit_code": 2,
+          "simulated": true,
+          "executed": false,
+          "execution_triggered": false,
+          "live_action_authorized": false,
+          "advisory": "do_not_proceed_inspect_reason",
+          "alias": "valid",
+          "skill_id": null,
+          "step_count": 0,
+          "reason": "invalid_envelope",
+          "steps": []
+        },
+        "preview_text": "Plan Preview Card (plan_preview_card_v1)\nStatus: Preview unavailable (refused)\nExecution: Not triggered (live actions not authorized)\nRecommendation: Do not proceed; inspect refusal reason code\nReason: invalid_envelope\nStep Count: 0",
+        "contract_exit": 2,
+        "controller_input": {
+          "schema": "plan_controller_input_v1",
+          "schema_version": 1,
+          "status": "rejected",
+          "exit_code": 2,
+          "controller_eligible": false,
+          "simulated": true,
+          "executed": false,
+          "execution_triggered": false,
+          "live_action_authorized": false,
+          "advisory": "do_not_dispatch",
+          "alias": "valid",
+          "skill_id": null,
+          "approved_revision": null,
+          "plan_fingerprint": null,
+          "reason": "invalid_envelope",
+          "steps": []
+        }
+      }
+    },
+    {
+      "case_id": "empty_plan_matching_consent",
+      "category": "reference_parity",
+      "input": {
+        "envelope": {
+          "schema": "dryrun_plan_envelope_v1",
+          "schema_version": 1,
+          "planner_schema": "offline_dryrun_plan_v1",
+          "alias": "valid",
+          "status": "ok",
+          "exit_code": 0,
+          "simulated": true,
+          "executed": false,
+          "execution_mode": "simulated_not_executed",
+          "skill_id": "fixture-skill-alpha",
+          "reason": "none",
+          "steps": []
+        },
+        "consent": {
+          "consent_schema": "synthetic_plan_consent_v1",
+          "approved_fingerprint": "8bc73482077302658d7f176e869b85d247b890426464e9a425dbc5cd6fb3b72f",
+          "approved_revision": 1,
+          "scope": "simulated_dryrun_only",
+          "live_actions_allowed": false
+        },
+        "current_revision": 1
+      },
+      "forbidden_echo_markers": [],
+      "expected": {
+        "preview_exit": 2,
+        "preview_card": {
+          "schema": "plan_preview_card_v1",
+          "status": "refused",
+          "exit_code": 2,
+          "simulated": true,
+          "executed": false,
+          "execution_triggered": false,
+          "live_action_authorized": false,
+          "advisory": "do_not_proceed_inspect_reason",
+          "alias": "valid",
+          "skill_id": null,
+          "step_count": 0,
+          "reason": "invalid_envelope",
+          "steps": []
+        },
+        "preview_text": "Plan Preview Card (plan_preview_card_v1)\nStatus: Preview unavailable (refused)\nExecution: Not triggered (live actions not authorized)\nRecommendation: Do not proceed; inspect refusal reason code\nReason: invalid_envelope\nStep Count: 0",
+        "contract_exit": 2,
+        "controller_input": {
+          "schema": "plan_controller_input_v1",
+          "schema_version": 1,
+          "status": "rejected",
+          "exit_code": 2,
+          "controller_eligible": false,
+          "simulated": true,
+          "executed": false,
+          "execution_triggered": false,
+          "live_action_authorized": false,
+          "advisory": "do_not_dispatch",
+          "alias": "valid",
+          "skill_id": null,
+          "approved_revision": null,
+          "plan_fingerprint": null,
+          "reason": "invalid_envelope",
+          "steps": []
+        }
+      }
+    },
+    {
+      "case_id": "refused_preview",
+      "category": "reference_parity",
+      "input": {
+        "envelope": {
+          "schema": "dryrun_plan_envelope_v1",
+          "schema_version": 1,
+          "planner_schema": "offline_dryrun_plan_v1",
+          "alias": "refused_unknown_target",
+          "status": "refused",
+          "exit_code": 2,
+          "simulated": true,
+          "executed": false,
+          "execution_mode": "simulated_not_executed",
+          "skill_id": null,
+          "reason": "unknown_target",
+          "steps": []
+        },
+        "consent": {
+          "consent_schema": "synthetic_plan_consent_v1",
+          "approved_fingerprint": "859b59079366615f6c2a66669403952ad820242bdeec78773e0a7563e6dacb1b",
+          "approved_revision": 1,
+          "scope": "simulated_dryrun_only",
+          "live_actions_allowed": false
+        },
+        "current_revision": 1
+      },
+      "forbidden_echo_markers": [
+        "/etc/secret-host-path"
+      ],
+      "expected": {
+        "preview_exit": 2,
+        "preview_card": {
+          "schema": "plan_preview_card_v1",
+          "status": "refused",
+          "exit_code": 2,
+          "simulated": true,
+          "executed": false,
+          "execution_triggered": false,
+          "live_action_authorized": false,
+          "advisory": "do_not_proceed_inspect_reason",
+          "alias": "refused_unknown_target",
+          "skill_id": null,
+          "step_count": 0,
+          "reason": "envelope_refused",
+          "steps": []
+        },
+        "preview_text": "Plan Preview Card (plan_preview_card_v1)\nStatus: Preview unavailable (refused)\nExecution: Not triggered (live actions not authorized)\nRecommendation: Do not proceed; inspect refusal reason code\nReason: envelope_refused\nStep Count: 0",
+        "contract_exit": 2,
+        "controller_input": {
+          "schema": "plan_controller_input_v1",
+          "schema_version": 1,
+          "status": "rejected",
+          "exit_code": 2,
+          "controller_eligible": false,
+          "simulated": true,
+          "executed": false,
+          "execution_triggered": false,
+          "live_action_authorized": false,
+          "advisory": "do_not_dispatch",
+          "alias": "refused_unknown_target",
+          "skill_id": null,
+          "approved_revision": null,
+          "plan_fingerprint": null,
+          "reason": "envelope_refused",
+          "steps": []
+        }
+      }
+    },
+    {
+      "case_id": "duplicate_step_id",
+      "category": "reference_parity",
+      "input": {
+        "envelope": {
+          "schema": "dryrun_plan_envelope_v1",
+          "schema_version": 1,
+          "planner_schema": "offline_dryrun_plan_v1",
+          "alias": "valid",
+          "status": "ok",
+          "exit_code": 0,
+          "simulated": true,
+          "executed": false,
+          "execution_mode": "simulated_not_executed",
+          "skill_id": "fixture-skill-alpha",
+          "reason": "none",
+          "steps": [
+            {
+              "order": 1,
+              "step_id": "step-inspect",
+              "kind": "inspect_manifest",
+              "target": "fixture://skill/manifest",
+              "mode": "read_only"
+            },
+            {
+              "order": 2,
+              "step_id": "step-inspect",
+              "kind": "validate_schema",
+              "target": "fixture://skill/schema",
+              "mode": "read_only"
+            },
+            {
+              "order": 3,
+              "step_id": "step-preview",
+              "kind": "preview_output",
+              "target": "fixture://skill/preview",
+              "mode": "read_only"
+            }
+          ]
+        },
+        "consent": {
+          "consent_schema": "synthetic_plan_consent_v1",
+          "approved_fingerprint": "859b59079366615f6c2a66669403952ad820242bdeec78773e0a7563e6dacb1b",
+          "approved_revision": 1,
+          "scope": "simulated_dryrun_only",
+          "live_actions_allowed": false
+        },
+        "current_revision": 1
+      },
+      "forbidden_echo_markers": [],
+      "expected": {
+        "preview_exit": 2,
+        "preview_card": {
+          "schema": "plan_preview_card_v1",
+          "status": "refused",
+          "exit_code": 2,
+          "simulated": true,
+          "executed": false,
+          "execution_triggered": false,
+          "live_action_authorized": false,
+          "advisory": "do_not_proceed_inspect_reason",
+          "alias": "valid",
+          "skill_id": null,
+          "step_count": 0,
+          "reason": "invalid_envelope",
+          "steps": []
+        },
+        "preview_text": "Plan Preview Card (plan_preview_card_v1)\nStatus: Preview unavailable (refused)\nExecution: Not triggered (live actions not authorized)\nRecommendation: Do not proceed; inspect refusal reason code\nReason: invalid_envelope\nStep Count: 0",
+        "contract_exit": 2,
+        "controller_input": {
+          "schema": "plan_controller_input_v1",
+          "schema_version": 1,
+          "status": "rejected",
+          "exit_code": 2,
+          "controller_eligible": false,
+          "simulated": true,
+          "executed": false,
+          "execution_triggered": false,
+          "live_action_authorized": false,
+          "advisory": "do_not_dispatch",
+          "alias": "valid",
+          "skill_id": null,
+          "approved_revision": null,
+          "plan_fingerprint": null,
+          "reason": "invalid_envelope",
+          "steps": []
+        }
+      }
+    },
+    {
+      "case_id": "missing_simulated_field",
+      "category": "reference_parity",
+      "input": {
+        "envelope": {
+          "schema": "dryrun_plan_envelope_v1",
+          "schema_version": 1,
+          "planner_schema": "offline_dryrun_plan_v1",
+          "alias": "valid",
+          "status": "ok",
+          "exit_code": 0,
+          "executed": false,
+          "execution_mode": "simulated_not_executed",
+          "skill_id": "fixture-skill-alpha",
+          "reason": "none",
+          "steps": [
+            {
+              "order": 1,
+              "step_id": "step-inspect",
+              "kind": "inspect_manifest",
+              "target": "fixture://skill/manifest",
+              "mode": "read_only"
+            },
+            {
+              "order": 2,
+              "step_id": "step-validate",
+              "kind": "validate_schema",
+              "target": "fixture://skill/schema",
+              "mode": "read_only"
+            },
+            {
+              "order": 3,
+              "step_id": "step-preview",
+              "kind": "preview_output",
+              "target": "fixture://skill/preview",
+              "mode": "read_only"
+            }
+          ]
+        },
+        "consent": {
+          "consent_schema": "synthetic_plan_consent_v1",
+          "approved_fingerprint": "859b59079366615f6c2a66669403952ad820242bdeec78773e0a7563e6dacb1b",
+          "approved_revision": 1,
+          "scope": "simulated_dryrun_only",
+          "live_actions_allowed": false
+        },
+        "current_revision": 1
+      },
+      "forbidden_echo_markers": [],
+      "expected": {
+        "preview_exit": 2,
+        "preview_card": {
+          "schema": "plan_preview_card_v1",
+          "status": "refused",
+          "exit_code": 2,
+          "simulated": true,
+          "executed": false,
+          "execution_triggered": false,
+          "live_action_authorized": false,
+          "advisory": "do_not_proceed_inspect_reason",
+          "alias": "valid",
+          "skill_id": null,
+          "step_count": 0,
+          "reason": "invalid_envelope",
+          "steps": []
+        },
+        "preview_text": "Plan Preview Card (plan_preview_card_v1)\nStatus: Preview unavailable (refused)\nExecution: Not triggered (live actions not authorized)\nRecommendation: Do not proceed; inspect refusal reason code\nReason: invalid_envelope\nStep Count: 0",
+        "contract_exit": 2,
+        "controller_input": {
+          "schema": "plan_controller_input_v1",
+          "schema_version": 1,
+          "status": "rejected",
+          "exit_code": 2,
+          "controller_eligible": false,
+          "simulated": true,
+          "executed": false,
+          "execution_triggered": false,
+          "live_action_authorized": false,
+          "advisory": "do_not_dispatch",
+          "alias": "valid",
+          "skill_id": null,
+          "approved_revision": null,
+          "plan_fingerprint": null,
+          "reason": "invalid_envelope",
+          "steps": []
+        }
+      }
+    },
+    {
+      "case_id": "missing_consent_field",
+      "category": "reference_parity",
+      "input": {
+        "envelope": {
+          "schema": "dryrun_plan_envelope_v1",
+          "schema_version": 1,
+          "planner_schema": "offline_dryrun_plan_v1",
+          "alias": "valid",
+          "status": "ok",
+          "exit_code": 0,
+          "simulated": true,
+          "executed": false,
+          "execution_mode": "simulated_not_executed",
+          "skill_id": "fixture-skill-alpha",
+          "reason": "none",
+          "steps": [
+            {
+              "order": 1,
+              "step_id": "step-inspect",
+              "kind": "inspect_manifest",
+              "target": "fixture://skill/manifest",
+              "mode": "read_only"
+            },
+            {
+              "order": 2,
+              "step_id": "step-validate",
+              "kind": "validate_schema",
+              "target": "fixture://skill/schema",
+              "mode": "read_only"
+            },
+            {
+              "order": 3,
+              "step_id": "step-preview",
+              "kind": "preview_output",
+              "target": "fixture://skill/preview",
+              "mode": "read_only"
+            }
+          ]
+        },
+        "consent": {
+          "consent_schema": "synthetic_plan_consent_v1",
+          "approved_revision": 1,
+          "scope": "simulated_dryrun_only",
+          "live_actions_allowed": false
+        },
+        "current_revision": 1
+      },
+      "forbidden_echo_markers": [],
+      "expected": {
+        "preview_exit": 2,
+        "preview_card": {
+          "schema": "plan_preview_card_v1",
+          "status": "refused",
+          "exit_code": 2,
+          "simulated": true,
+          "executed": false,
+          "execution_triggered": false,
+          "live_action_authorized": false,
+          "advisory": "do_not_proceed_inspect_reason",
+          "alias": "valid",
+          "skill_id": null,
+          "step_count": 0,
+          "reason": "missing_consent_field",
+          "steps": []
+        },
+        "preview_text": "Plan Preview Card (plan_preview_card_v1)\nStatus: Preview unavailable (refused)\nExecution: Not triggered (live actions not authorized)\nRecommendation: Do not proceed; inspect refusal reason code\nReason: missing_consent_field\nStep Count: 0",
+        "contract_exit": 2,
+        "controller_input": {
+          "schema": "plan_controller_input_v1",
+          "schema_version": 1,
+          "status": "rejected",
+          "exit_code": 2,
+          "controller_eligible": false,
+          "simulated": true,
+          "executed": false,
+          "execution_triggered": false,
+          "live_action_authorized": false,
+          "advisory": "do_not_dispatch",
+          "alias": "valid",
+          "skill_id": null,
+          "approved_revision": null,
+          "plan_fingerprint": null,
+          "reason": "missing_consent_field",
+          "steps": []
+        }
+      }
+    },
+    {
+      "case_id": "extra_envelope_field",
+      "category": "reference_parity",
+      "input": {
+        "envelope": {
+          "schema": "dryrun_plan_envelope_v1",
+          "schema_version": 1,
+          "planner_schema": "offline_dryrun_plan_v1",
+          "alias": "valid",
+          "status": "ok",
+          "exit_code": 0,
+          "simulated": true,
+          "executed": false,
+          "execution_mode": "simulated_not_executed",
+          "skill_id": "fixture-skill-alpha",
+          "reason": "none",
+          "steps": [
+            {
+              "order": 1,
+              "step_id": "step-inspect",
+              "kind": "inspect_manifest",
+              "target": "fixture://skill/manifest",
+              "mode": "read_only"
+            },
+            {
+              "order": 2,
+              "step_id": "step-validate",
+              "kind": "validate_schema",
+              "target": "fixture://skill/schema",
+              "mode": "read_only"
+            },
+            {
+              "order": 3,
+              "step_id": "step-preview",
+              "kind": "preview_output",
+              "target": "fixture://skill/preview",
+              "mode": "read_only"
+            }
+          ],
+          "unexpected_secret": "SECRET_ENV_EXTRA_991"
+        },
+        "consent": {
+          "consent_schema": "synthetic_plan_consent_v1",
+          "approved_fingerprint": "859b59079366615f6c2a66669403952ad820242bdeec78773e0a7563e6dacb1b",
+          "approved_revision": 1,
+          "scope": "simulated_dryrun_only",
+          "live_actions_allowed": false
+        },
+        "current_revision": 1
+      },
+      "forbidden_echo_markers": [
+        "SECRET_ENV_EXTRA_991"
+      ],
+      "expected": {
+        "preview_exit": 2,
+        "preview_card": {
+          "schema": "plan_preview_card_v1",
+          "status": "refused",
+          "exit_code": 2,
+          "simulated": true,
+          "executed": false,
+          "execution_triggered": false,
+          "live_action_authorized": false,
+          "advisory": "do_not_proceed_inspect_reason",
+          "alias": "valid",
+          "skill_id": null,
+          "step_count": 0,
+          "reason": "invalid_envelope",
+          "steps": []
+        },
+        "preview_text": "Plan Preview Card (plan_preview_card_v1)\nStatus: Preview unavailable (refused)\nExecution: Not triggered (live actions not authorized)\nRecommendation: Do not proceed; inspect refusal reason code\nReason: invalid_envelope\nStep Count: 0",
+        "contract_exit": 2,
+        "controller_input": {
+          "schema": "plan_controller_input_v1",
+          "schema_version": 1,
+          "status": "rejected",
+          "exit_code": 2,
+          "controller_eligible": false,
+          "simulated": true,
+          "executed": false,
+          "execution_triggered": false,
+          "live_action_authorized": false,
+          "advisory": "do_not_dispatch",
+          "alias": "valid",
+          "skill_id": null,
+          "approved_revision": null,
+          "plan_fingerprint": null,
+          "reason": "invalid_envelope",
+          "steps": []
+        }
+      }
+    },
+    {
+      "case_id": "extra_consent_field",
+      "category": "reference_parity",
+      "input": {
+        "envelope": {
+          "schema": "dryrun_plan_envelope_v1",
+          "schema_version": 1,
+          "planner_schema": "offline_dryrun_plan_v1",
+          "alias": "valid",
+          "status": "ok",
+          "exit_code": 0,
+          "simulated": true,
+          "executed": false,
+          "execution_mode": "simulated_not_executed",
+          "skill_id": "fixture-skill-alpha",
+          "reason": "none",
+          "steps": [
+            {
+              "order": 1,
+              "step_id": "step-inspect",
+              "kind": "inspect_manifest",
+              "target": "fixture://skill/manifest",
+              "mode": "read_only"
+            },
+            {
+              "order": 2,
+              "step_id": "step-validate",
+              "kind": "validate_schema",
+              "target": "fixture://skill/schema",
+              "mode": "read_only"
+            },
+            {
+              "order": 3,
+              "step_id": "step-preview",
+              "kind": "preview_output",
+              "target": "fixture://skill/preview",
+              "mode": "read_only"
+            }
+          ]
+        },
+        "consent": {
+          "consent_schema": "synthetic_plan_consent_v1",
+          "approved_fingerprint": "859b59079366615f6c2a66669403952ad820242bdeec78773e0a7563e6dacb1b",
+          "approved_revision": 1,
+          "scope": "simulated_dryrun_only",
+          "live_actions_allowed": false,
+          "extra_token": "SECRET_CONSENT_EXTRA_992"
+        },
+        "current_revision": 1
+      },
+      "forbidden_echo_markers": [
+        "SECRET_CONSENT_EXTRA_992"
+      ],
+      "expected": {
+        "preview_exit": 2,
+        "preview_card": {
+          "schema": "plan_preview_card_v1",
+          "status": "refused",
+          "exit_code": 2,
+          "simulated": true,
+          "executed": false,
+          "execution_triggered": false,
+          "live_action_authorized": false,
+          "advisory": "do_not_proceed_inspect_reason",
+          "alias": "valid",
+          "skill_id": null,
+          "step_count": 0,
+          "reason": "extra_consent_field",
+          "steps": []
+        },
+        "preview_text": "Plan Preview Card (plan_preview_card_v1)\nStatus: Preview unavailable (refused)\nExecution: Not triggered (live actions not authorized)\nRecommendation: Do not proceed; inspect refusal reason code\nReason: extra_consent_field\nStep Count: 0",
+        "contract_exit": 2,
+        "controller_input": {
+          "schema": "plan_controller_input_v1",
+          "schema_version": 1,
+          "status": "rejected",
+          "exit_code": 2,
+          "controller_eligible": false,
+          "simulated": true,
+          "executed": false,
+          "execution_triggered": false,
+          "live_action_authorized": false,
+          "advisory": "do_not_dispatch",
+          "alias": "valid",
+          "skill_id": null,
+          "approved_revision": null,
+          "plan_fingerprint": null,
+          "reason": "extra_consent_field",
+          "steps": []
+        }
+      }
+    },
+    {
+      "case_id": "live_action_forbidden",
+      "category": "reference_parity",
+      "input": {
+        "envelope": {
+          "schema": "dryrun_plan_envelope_v1",
+          "schema_version": 1,
+          "planner_schema": "offline_dryrun_plan_v1",
+          "alias": "valid",
+          "status": "ok",
+          "exit_code": 0,
+          "simulated": true,
+          "executed": false,
+          "execution_mode": "simulated_not_executed",
+          "skill_id": "fixture-skill-alpha",
+          "reason": "none",
+          "steps": [
+            {
+              "order": 1,
+              "step_id": "step-inspect",
+              "kind": "inspect_manifest",
+              "target": "fixture://skill/manifest",
+              "mode": "read_only"
+            },
+            {
+              "order": 2,
+              "step_id": "step-validate",
+              "kind": "validate_schema",
+              "target": "fixture://skill/schema",
+              "mode": "read_only"
+            },
+            {
+              "order": 3,
+              "step_id": "step-preview",
+              "kind": "preview_output",
+              "target": "fixture://skill/preview",
+              "mode": "read_only"
+            }
+          ]
+        },
+        "consent": {
+          "consent_schema": "synthetic_plan_consent_v1",
+          "approved_fingerprint": "859b59079366615f6c2a66669403952ad820242bdeec78773e0a7563e6dacb1b",
+          "approved_revision": 1,
+          "scope": "simulated_dryrun_only",
+          "live_actions_allowed": true
+        },
+        "current_revision": 1
+      },
+      "forbidden_echo_markers": [],
+      "expected": {
+        "preview_exit": 2,
+        "preview_card": {
+          "schema": "plan_preview_card_v1",
+          "status": "refused",
+          "exit_code": 2,
+          "simulated": true,
+          "executed": false,
+          "execution_triggered": false,
+          "live_action_authorized": false,
+          "advisory": "do_not_proceed_inspect_reason",
+          "alias": "valid",
+          "skill_id": null,
+          "step_count": 0,
+          "reason": "live_action_forbidden",
+          "steps": []
+        },
+        "preview_text": "Plan Preview Card (plan_preview_card_v1)\nStatus: Preview unavailable (refused)\nExecution: Not triggered (live actions not authorized)\nRecommendation: Do not proceed; inspect refusal reason code\nReason: live_action_forbidden\nStep Count: 0",
+        "contract_exit": 2,
+        "controller_input": {
+          "schema": "plan_controller_input_v1",
+          "schema_version": 1,
+          "status": "rejected",
+          "exit_code": 2,
+          "controller_eligible": false,
+          "simulated": true,
+          "executed": false,
+          "execution_triggered": false,
+          "live_action_authorized": false,
+          "advisory": "do_not_dispatch",
+          "alias": "valid",
+          "skill_id": null,
+          "approved_revision": null,
+          "plan_fingerprint": null,
+          "reason": "live_action_forbidden",
+          "steps": []
+        }
+      }
+    },
+    {
+      "case_id": "malformed_non_dict_envelope",
+      "category": "reference_parity",
+      "input": {
+        "envelope": "SECRET_BAD_ENV_996",
+        "consent": {
+          "consent_schema": "synthetic_plan_consent_v1",
+          "approved_fingerprint": "859b59079366615f6c2a66669403952ad820242bdeec78773e0a7563e6dacb1b",
+          "approved_revision": 1,
+          "scope": "simulated_dryrun_only",
+          "live_actions_allowed": false
+        },
+        "current_revision": 1
+      },
+      "forbidden_echo_markers": [
+        "SECRET_BAD_ENV_996"
+      ],
+      "expected": {
+        "preview_exit": 2,
+        "preview_card": {
+          "schema": "plan_preview_card_v1",
+          "status": "refused",
+          "exit_code": 2,
+          "simulated": true,
+          "executed": false,
+          "execution_triggered": false,
+          "live_action_authorized": false,
+          "advisory": "do_not_proceed_inspect_reason",
+          "alias": null,
+          "skill_id": null,
+          "step_count": 0,
+          "reason": "invalid_envelope",
+          "steps": []
+        },
+        "preview_text": "Plan Preview Card (plan_preview_card_v1)\nStatus: Preview unavailable (refused)\nExecution: Not triggered (live actions not authorized)\nRecommendation: Do not proceed; inspect refusal reason code\nReason: invalid_envelope\nStep Count: 0",
+        "contract_exit": 2,
+        "controller_input": {
+          "schema": "plan_controller_input_v1",
+          "schema_version": 1,
+          "status": "rejected",
+          "exit_code": 2,
+          "controller_eligible": false,
+          "simulated": true,
+          "executed": false,
+          "execution_triggered": false,
+          "live_action_authorized": false,
+          "advisory": "do_not_dispatch",
+          "alias": null,
+          "skill_id": null,
+          "approved_revision": null,
+          "plan_fingerprint": null,
+          "reason": "invalid_envelope",
+          "steps": []
+        }
+      }
+    },
+    {
+      "case_id": "malformed_non_dict_consent",
+      "category": "reference_parity",
+      "input": {
+        "envelope": {
+          "schema": "dryrun_plan_envelope_v1",
+          "schema_version": 1,
+          "planner_schema": "offline_dryrun_plan_v1",
+          "alias": "valid",
+          "status": "ok",
+          "exit_code": 0,
+          "simulated": true,
+          "executed": false,
+          "execution_mode": "simulated_not_executed",
+          "skill_id": "fixture-skill-alpha",
+          "reason": "none",
+          "steps": [
+            {
+              "order": 1,
+              "step_id": "step-inspect",
+              "kind": "inspect_manifest",
+              "target": "fixture://skill/manifest",
+              "mode": "read_only"
+            },
+            {
+              "order": 2,
+              "step_id": "step-validate",
+              "kind": "validate_schema",
+              "target": "fixture://skill/schema",
+              "mode": "read_only"
+            },
+            {
+              "order": 3,
+              "step_id": "step-preview",
+              "kind": "preview_output",
+              "target": "fixture://skill/preview",
+              "mode": "read_only"
+            }
+          ]
+        },
+        "consent": "SECRET_BAD_CONSENT_997",
+        "current_revision": 1
+      },
+      "forbidden_echo_markers": [
+        "SECRET_BAD_CONSENT_997"
+      ],
+      "expected": {
+        "preview_exit": 2,
+        "preview_card": {
+          "schema": "plan_preview_card_v1",
+          "status": "refused",
+          "exit_code": 2,
+          "simulated": true,
+          "executed": false,
+          "execution_triggered": false,
+          "live_action_authorized": false,
+          "advisory": "do_not_proceed_inspect_reason",
+          "alias": "valid",
+          "skill_id": null,
+          "step_count": 0,
+          "reason": "invalid_consent_type",
+          "steps": []
+        },
+        "preview_text": "Plan Preview Card (plan_preview_card_v1)\nStatus: Preview unavailable (refused)\nExecution: Not triggered (live actions not authorized)\nRecommendation: Do not proceed; inspect refusal reason code\nReason: invalid_consent_type\nStep Count: 0",
+        "contract_exit": 2,
+        "controller_input": {
+          "schema": "plan_controller_input_v1",
+          "schema_version": 1,
+          "status": "rejected",
+          "exit_code": 2,
+          "controller_eligible": false,
+          "simulated": true,
+          "executed": false,
+          "execution_triggered": false,
+          "live_action_authorized": false,
+          "advisory": "do_not_dispatch",
+          "alias": "valid",
+          "skill_id": null,
+          "approved_revision": null,
+          "plan_fingerprint": null,
+          "reason": "invalid_consent_type",
+          "steps": []
+        }
+      }
+    },
+    {
+      "case_id": "raw_secret_path_no_echo_probe",
+      "category": "reference_parity",
+      "input": {
+        "envelope": {
+          "schema": "SECRET_PROBE_SCHEMA_993",
+          "alias": "/etc/secret-host-path",
+          "steps": [
+            "SECRET_STEP_994"
+          ]
+        },
+        "consent": {
+          "consent_schema": "SECRET_CONSENT_995",
+          "live_actions_allowed": false
+        },
+        "current_revision": 1
+      },
+      "forbidden_echo_markers": [
+        "SECRET_PROBE_SCHEMA_993",
+        "/etc/secret-host-path",
+        "SECRET_STEP_994",
+        "SECRET_CONSENT_995"
+      ],
+      "expected": {
+        "preview_exit": 2,
+        "preview_card": {
+          "schema": "plan_preview_card_v1",
+          "status": "refused",
+          "exit_code": 2,
+          "simulated": true,
+          "executed": false,
+          "execution_triggered": false,
+          "live_action_authorized": false,
+          "advisory": "do_not_proceed_inspect_reason",
+          "alias": null,
+          "skill_id": null,
+          "step_count": 0,
+          "reason": "invalid_envelope",
+          "steps": []
+        },
+        "preview_text": "Plan Preview Card (plan_preview_card_v1)\nStatus: Preview unavailable (refused)\nExecution: Not triggered (live actions not authorized)\nRecommendation: Do not proceed; inspect refusal reason code\nReason: invalid_envelope\nStep Count: 0",
+        "contract_exit": 2,
+        "controller_input": {
+          "schema": "plan_controller_input_v1",
+          "schema_version": 1,
+          "status": "rejected",
+          "exit_code": 2,
+          "controller_eligible": false,
+          "simulated": true,
+          "executed": false,
+          "execution_triggered": false,
+          "live_action_authorized": false,
+          "advisory": "do_not_dispatch",
+          "alias": null,
+          "skill_id": null,
+          "approved_revision": null,
+          "plan_fingerprint": null,
+          "reason": "invalid_envelope",
+          "steps": []
+        }
+      }
+    }
+  ]
+}
