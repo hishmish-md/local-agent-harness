@@ -1,0 +1,18 @@
+{
+  "normal": {
+    "exit": 0,
+    "stdout": "Simulated receipt (no live execution).\nStop confirmed.\nThe outcome of the step that already started is unknown.\nNo in-flight count reported.\nNo completed-step count reported.\n"
+  },
+  "stale-ack": {
+    "exit": 0,
+    "stdout": "Simulated receipt (no live execution).\nStop not confirmed.\nNo in-flight count reported.\nNo completed-step count reported.\n"
+  },
+  "contact-loss": {
+    "exit": 0,
+    "stdout": "Simulated receipt (no live execution).\nContact lost. Current activity is unknown.\nStop not confirmed.\nLast reported: 0 in flight\nNo completed-step count reported.\n"
+  },
+  "refusal": {
+    "exit": 2,
+    "stdout": "Tester receipt unavailable.\n"
+  }
+}
