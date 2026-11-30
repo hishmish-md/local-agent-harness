@@ -80,22 +80,31 @@ struct Layout {
 
 impl Layout {
     fn new(width: i32, height: i32, collapsed: bool) -> Self {
+        let wide = width >= 1100;
         let rail_left = RAIL_X.min(width / 16);
         let rail_width = (if collapsed {
             COLLAPSED_RAIL
+        } else if wide {
+            251
         } else {
             EXPANDED_RAIL
         })
         .min(width / 3);
         let left = if collapsed {
             rail_left + rail_width + 10
+        } else if wide {
+            276
         } else {
             VIEW_LEFT
         }
         .min(width / 2);
         let right = width - RIGHT_MARGIN.min(width / 16);
         let top = VIEW_TOP.min(height);
-        let rail_top = 12.min(height / 16);
+        let rail_top = if wide && !collapsed && height >= 700 {
+            68
+        } else {
+            12.min(height / 16)
+        };
         let rail_pitch = ((height - rail_top - 46) / 9).clamp(1, 45);
         Self {
             left,
