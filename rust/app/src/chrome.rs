@@ -123,7 +123,7 @@ pub unsafe fn surface(parent: HWND, dc: HDC, collapsed: bool) {
         {
             let accent = crate::views::state::STATE.with(|s| {
                 s.try_borrow()
-                    .map_or(ACCENT, |s| tint(&s.prefs.tint_preset))
+                    .map_or(ACCENT, |s| crate::views::settings::active_accent(&s.prefs))
             });
             paint::brand(dc, toggle.right + 10, rail.right - 12, accent);
         }
