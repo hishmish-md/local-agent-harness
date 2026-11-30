@@ -258,7 +258,12 @@ def exercise(exe, alias, system_dpi=False):
             },
         )
         unavailable = find(411)
+        # The populated editor starts visible. Cancel it before testing hidden focus.
+        cancel = find(421)
+        tab_to(owner, cancel, (unavailable,))
+        win32gui.SendMessage(cancel, 0x00F5, 0, 0)  # BM_CLICK sets up the hidden-control check.
         hidden = find(419)
+        until(lambda: not win32gui.IsWindowVisible(hidden), "Name editor did not close")
         assert unavailable and not win32gui.IsWindowEnabled(unavailable)
         assert hidden and not win32gui.IsWindowVisible(hidden)
         assert not reachable(owner, unavailable) and not reachable(owner, hidden)
