@@ -31,17 +31,10 @@ const ID_EDIT_NAME: usize = 418;
 const ID_NAME_INPUT: usize = 419;
 const ID_SAVE_NAME: usize = 420;
 const ID_CANCEL_NAME: usize = 421;
-const ID_SAMPLE_RECEIPT: usize = 422;
+const ID_SAMPLE_RECEIPT: usize = crate::receipt_view::SAMPLE_BUTTON;
 const ID_CHAT_BOUNDARY: usize = 423;
 const ID_HOME_SUMMARY: usize = 424;
 const ID_JUMP_CREW: usize = 425;
-const SAMPLE_RECEIPT: &str = r#"{
-  "simulated": true,
-  "status": "stop_requested",
-  "initial_queued": 2,
-  "dispatches": ["first"],
-  "completed": null
-}"#;
 
 unsafe fn show_name_editor(hwnd: HWND, editing: bool) {
     use windows_sys::Win32::UI::WindowsAndMessaging::{GetDlgItem, ShowWindow, SW_HIDE, SW_SHOW};
@@ -247,16 +240,7 @@ pub unsafe fn command(hwnd: HWND, id: usize) -> bool {
             true
         }
         ID_SAMPLE_RECEIPT => {
-            if let Ok(projection) = pw_receipt::parse_and_project_receipt(SAMPLE_RECEIPT) {
-                set_multi_text(
-                    hwnd,
-                    ID_CHAT_LOG,
-                    &format!(
-                        "Sample only — not a receipt from your session.\n{}\n\n{SAMPLE_RECEIPT}",
-                        projection.summary
-                    ),
-                );
-            }
+            crate::receipt_view::show_sample(hwnd);
             true
         }
         ID_JUMP_CREW => {

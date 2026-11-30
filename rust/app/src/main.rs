@@ -7,6 +7,7 @@ mod operator;
 mod planner_ui;
 mod qat;
 mod receipt_file;
+mod receipt_view;
 mod trace;
 mod views;
 use std::{
@@ -238,7 +239,7 @@ fn main() {
             "Generate plan",
             "Approve and start",
             "Stop",
-            "Receipt",
+            "Open saved receipt",
             "Advance simulation",
         ]
         .iter()
@@ -292,7 +293,10 @@ fn main() {
         ShowWindow(hwnd, SW_SHOW);
         let mut m = MSG::default();
         while GetMessageW(&mut m, null_mut(), 0, 0) > 0 {
-            if views::crew_run_panel::activate_enter(hwnd, &m) {
+            if receipt_view::filter(&m)
+                || receipt_view::activate_opener(hwnd, &m)
+                || views::crew_run_panel::activate_enter(hwnd, &m)
+            {
                 continue;
             }
             if IsDialogMessageW(hwnd, &m) != 0 {
