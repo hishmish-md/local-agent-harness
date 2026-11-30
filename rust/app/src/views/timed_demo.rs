@@ -1,4 +1,8 @@
 //! Native adapter for the original workspace.js timer-driven, inert crew demo.
+#[path = "crew_run_panel/projection.rs"]
+mod crew_projection;
+pub(super) use crew_projection::snapshot as crew_snapshot;
+
 use pw_roster::{CrewRole, CrewRoster, SessionState};
 use std::{cell::RefCell, collections::VecDeque, fmt::Write, time::Instant};
 
