@@ -1,3 +1,6 @@
+#[path = "skills_ui/mod.rs"]
+pub(crate) mod skills_ui;
+
 use super::{
     btn,
     data::{sample_skills, validate_declarative_skill, SkillRecord, ALLOWED_SKILL_ACTIONS},
@@ -142,6 +145,9 @@ pub unsafe fn render(hwnd: HWND) {
     btn(hwnd, "Delete Local Draft", 635, 480, 170, 26, ID_DELETE_BTN);
     set_enabled(hwnd, ID_LOAD_BTN, has_sel);
     set_enabled(hwnd, ID_DELETE_BTN, is_draft);
+    if let Some(target) = skills_ui::keyboard::take_pending_return_control() {
+        skills_ui::keyboard::focus_control(hwnd, target);
+    }
 }
 
 pub unsafe fn command(hwnd: HWND, id: usize) -> bool {
@@ -201,6 +207,7 @@ pub unsafe fn command(hwnd: HWND, id: usize) -> bool {
             true
         }
         ID_NEW_BTN => {
+            skills_ui::keyboard::capture_return_control(ID_NEW_BTN);
             STATE.with(|s| {
                 s.borrow_mut().skill_form = SkillCreatorForm::default();
             });
@@ -208,6 +215,7 @@ pub unsafe fn command(hwnd: HWND, id: usize) -> bool {
             true
         }
         ID_LOAD_BTN => {
+            skills_ui::keyboard::capture_return_control(ID_LOAD_BTN);
             let loaded = STATE.with(|s| {
                 let mut st = s.borrow_mut();
                 let list = filtered_skills(&st.prefs.skill_drafts, &st.skills_query);
