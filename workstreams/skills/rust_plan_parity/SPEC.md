@@ -12,7 +12,7 @@ Reference Python modules (read-only, unmodified):
 ## 1. Input Schemas
 1. **Plan Envelope (`dryrun_plan_envelope_v1`):**
    - Must be a JSON object with exact keys: `schema`, `schema_version`, `planner_schema`, `alias`, `status`, `exit_code`, `simulated`, `executed`, `execution_mode`, `skill_id`, `reason`, `steps`.
-   - Invariants: `simulated === true`, `executed === false`, `execution_mode == "dry_run_only"`, `schema == "dryrun_plan_envelope_v1"`, `schema_version === 1` (strict integer, not bool), `planner_schema == "offline_dryrun_plan_v1"`.
+   - Invariants: `simulated === true`, `executed === false`, `execution_mode == "simulated_not_executed"`, `schema == "dryrun_plan_envelope_v1"`, `schema_version === 1` (strict integer, not bool), `planner_schema == "offline_dryrun_plan_v1"`.
    - `alias` must be in the fixed allowlist: `valid`, `reordered`, `refused_unknown_target`, `refused_duplicate_step`, `refused_empty_steps`, `refused_extra_field`.
    - If `status == "refused"`: `exit_code === 2` and `steps == []` -> refused as `envelope_refused` (otherwise `invalid_status`).
    - If `status == "ok"`: `exit_code === 0`, `reason == "none"`, `skill_id` non-empty string, `steps` non-empty array.

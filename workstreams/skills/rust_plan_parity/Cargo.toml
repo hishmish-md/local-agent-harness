@@ -1,0 +1,15 @@
+[package]
+name = "rust_plan_parity"
+version = "0.1.0"
+edition = "2021"
+description = "Portable offline Rust plan-preview and consent-validation parity crate"
+
+[lib]
+name = "rust_plan_parity"
+path = "src/lib.rs"
+
+[[bin]]
+name = "rust_plan_parity_cli"
+path = "src/main.rs"
+
+[dependencies]
