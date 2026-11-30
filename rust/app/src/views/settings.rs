@@ -373,7 +373,16 @@ pub unsafe fn render(hwnd: HWND) {
     set_enabled(hwnd, ID_OBSERVER_BTN, false);
     set_enabled(hwnd, ID_PIPE_BTN, false);
 
-    edit_multi(hwnd, &status_text, 195, 338, 610, 174, ID_STATUS_EDIT, true);
+    super::home::tab_exit::install(edit_multi(
+        hwnd,
+        &status_text,
+        195,
+        338,
+        610,
+        174,
+        ID_STATUS_EDIT,
+        true,
+    ));
 }
 
 unsafe fn set_pending_ui(hwnd: HWND, action: PendingAction) {

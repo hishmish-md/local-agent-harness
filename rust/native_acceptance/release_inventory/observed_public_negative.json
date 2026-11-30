@@ -1,0 +1,37 @@
+{
+  "scope": "public_upstream_substitution_control_not_a_release_candidate",
+  "source_revision": "f6ac75565d5744b942c7b4c4dfcbdfad955ba0dd",
+  "upstream_zip_sha256": "9d16775c9a17cca3ae23f0285d2b7bbdeb985c7b243763cb9c8215a619f91675",
+  "upstream_asset_id": 806097436,
+  "expected_ship_inventory_verified": false,
+  "replaced_runtime_members": {
+    "ggml-base.dll": {
+      "stager_sha256": "db504cedab747c4d6e5d626fc64300e1292f3429c2df84de75ae6733824ccc43",
+      "public_zip_member_sha256": "c338948d959c3212d176b53cac53601ae66700367ed0ddacc88919b41e9311d2"
+    },
+    "ggml-cpu-x64.dll": {
+      "stager_sha256": "7315f72514eee6cadbc4ef1cd8110fb68ce9070685f3c996a9aeb4607541013d",
+      "public_zip_member_sha256": "9f2a70013f8aa2a2dc26f2e1902cb7164a7453b8a732380d1fd12d72ce730e58"
+    },
+    "ggml.dll": {
+      "stager_sha256": "ed42629aaa4a49f7b40b829c99a7e5f66c3ef19de2f0f45362e8569dc8ce3b20",
+      "public_zip_member_sha256": "295d4ed99f7df867b3b15275ce29ace4ce3c853e42b1bf52431fad1d3179f073"
+    },
+    "llama.dll": {
+      "stager_sha256": "5cd75dd1590f694c8b436058d8e3657f9eb0268a2471efb19ae7cf55fd19e1d4",
+      "public_zip_member_sha256": "adfed107a79e0aae1429fc5b6646e389dd7664106edf03414e6770020c42e31a"
+    }
+  },
+  "verdicts": {
+    "json": {
+      "exit": 2,
+      "stdout_bytes": 0,
+      "reason": "runtime_pin"
+    },
+    "notices": {
+      "exit": 2,
+      "stdout_bytes": 0,
+      "reason": "runtime_pin"
+    }
+  }
+}

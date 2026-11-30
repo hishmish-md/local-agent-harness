@@ -1,0 +1,23 @@
+{
+  "scope": "windows_host_disposable_profile_unsigned_native_qa_fixtures",
+  "prior_source": "02192bde189694a151dc93479b84edf23a213e09",
+  "candidate_source": "67a4dbbb08f54d9ea8c3bf532d4c56f89a8ffb03",
+  "events": [
+    "fresh_extraction",
+    "first_launch_and_settings_save",
+    "verified_replacement_and_relaunch",
+    "corrupted_payload_rejected_before_swap",
+    "rollback_and_relaunch",
+    "removal_preserved_settings_and_unrelated_file"
+  ],
+  "prior_archive_sha256": "7c69a8af6bb2bbde78e066dd6cf4052f76b27b5a4c6ce1d4cc807a4ff6ec7005",
+  "prior_inventory_sha256": "879327837b60ebae9b9a63ed0391f08110bbb8a31a5515fed346aed80bf8d33e",
+  "candidate_archive_sha256": "091138f975a9fe9cceef7b3c4909387f812b1a3a0a3ee1e09d4bf3dcf32f8bc9",
+  "candidate_inventory_sha256": "61e2afaf541a6fae9b7562408aad7edcf4aeb6aab7816a7a32801f06a007b072",
+  "prior_exe_sha256": "88f2e611b7e9610503aa4706a49814b6c272aaf425661c51c96c17cd8e7c7e7f",
+  "candidate_exe_sha256": "29e4a67ef08ae55bef8150734a2c9287c73ab30062464fce9e0f866b0f0b5cd9",
+  "corrupt_refusal": "payload_digest",
+  "input_origin": "programmatic_win32",
+  "guest_network_isolation_verified_by_runner": false,
+  "model_run": false
+}
