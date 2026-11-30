@@ -1,5 +1,7 @@
-//! Native dark surfaces from apps/crew_workspace (effective colors in
-//! rust/WEBSITE-VISUAL-REFERENCE.md). Controls retain their HWNDs and messages.
+//! Native Build 23 shell; painting never replaces or moves a control.
+mod paint;
+#[cfg(test)]
+mod tests;
 use std::mem::size_of;
 use windows_sys::Win32::{
     Foundation::*,
@@ -63,6 +65,21 @@ unsafe fn fill(dc: HDC, bounds: &RECT, color: COLORREF) {
     FillRect(dc, bounds, brush(dc, color));
 }
 
+unsafe fn child_rect(parent: HWND, id: i32) -> Option<RECT> {
+    let hwnd = GetDlgItem(parent, id);
+    let mut rect = RECT::default();
+    if hwnd.is_null() || GetWindowRect(hwnd, &mut rect) == 0 {
+        return None;
+    }
+    MapWindowPoints(
+        std::ptr::null_mut(),
+        parent,
+        (&mut rect as *mut RECT).cast(),
+        2,
+    );
+    Some(rect)
+}
+
 pub unsafe fn surface(parent: HWND, dc: HDC, collapsed: bool) {
     let mut bounds = RECT::default();
     if GetClientRect(parent, &mut bounds) == 0 {
@@ -73,7 +90,9 @@ pub unsafe fn surface(parent: HWND, dc: HDC, collapsed: bool) {
         return;
     }
     fill(dc, &bounds, CANVAS);
-    let rail_right = if collapsed { 97 } else { 185 };
+    // Follow actual child geometry, including layout changes from other views.
+    let nav = child_rect(parent, 100);
+    let rail_right = nav.map_or(if collapsed { 82 } else { 276 }, |r| r.right + r.left + 1);
     let rail = RECT {
         right: bounds.right.min(rail_right),
         ..bounds
@@ -83,7 +102,32 @@ pub unsafe fn surface(parent: HWND, dc: HDC, collapsed: bool) {
         left: rail.right.saturating_sub(1),
         ..rail
     };
-    fill(dc, &divider, BORDER);
+    fill(dc, &divider, blend(RAIL, rgb(255, 255, 255), 7));
+    let bar = RECT {
+        left: rail.right,
+        bottom: bounds.bottom.min(52),
+        ..bounds
+    };
+    fill(dc, &bar, RAIL);
+    fill(
+        dc,
+        &RECT {
+            top: bar.bottom - 1,
+            ..bar
+        },
+        blend(RAIL, rgb(255, 255, 255), 7),
+    );
+    if !collapsed && nav.is_some_and(|r| r.top >= 58) {
+        if let Some(toggle) =
+            child_rect(parent, 110).filter(|r| r.top < 55 && r.right + 50 < rail.right)
+        {
+            let accent = crate::views::state::STATE.with(|s| {
+                s.try_borrow()
+                    .map_or(ACCENT, |s| tint(&s.prefs.tint_preset))
+            });
+            paint::brand(dc, toggle.right + 10, rail.right - 12, accent);
+        }
+    }
 }
 
 pub unsafe fn control_color(msg: u32, dc: HDC, control: HWND) -> Option<LRESULT> {
@@ -126,6 +170,7 @@ pub unsafe fn draw_button(data: LPARAM, active: usize, collapsed: bool, accent: 
         return false;
     }
     let system = high_contrast();
+    let hot = rail && paint::track_hover(item.hwndItem);
     let (bg, fg, outline) = if system {
         if selected || pressed {
             (
@@ -149,63 +194,118 @@ pub unsafe fn draw_button(data: LPARAM, active: usize, collapsed: bool, accent: 
             if pressed {
                 blend(RAIL, accent, 18)
             } else if selected {
-                blend(RAIL, accent, 26)
+                blend(RAIL, accent, 14)
+            } else if hot {
+                blend(RAIL, rgb(255, 255, 255), 4)
             } else if rail {
                 RAIL
             } else {
                 PANEL
             },
-            if disabled { MUTED } else { TEXT },
-            if selected { accent } else { BORDER },
+            if disabled || (nav && !selected && !hot) {
+                MUTED
+            } else {
+                TEXT
+            },
+            if selected {
+                blend(
+                    blend(RAIL, accent, 14),
+                    blend(accent, rgb(255, 255, 255), 16),
+                    46,
+                )
+            } else if nav {
+                RAIL
+            } else {
+                BORDER
+            },
         )
     };
-    fill(dc, &item.rcItem, bg);
-    FrameRect(dc, &item.rcItem, brush(dc, outline));
-    if selected && !system {
-        let mark = RECT {
-            left: item.rcItem.left + 2,
-            right: item.rcItem.left + 5,
-            top: item.rcItem.top + 4,
-            bottom: item.rcItem.bottom - 4,
-        };
-        fill(dc, &mark, accent);
-    }
-    let mut caption = [0u16; 256];
-    let len = if nav && collapsed {
-        let short = ["HC", "CR", "RE", "SK", "SC", "MO", "IS", "PO", "SE"][id - 100];
-        for (i, c) in short.encode_utf16().enumerate() {
-            caption[i] = c;
-        }
-        2
-    } else {
-        GetWindowTextW(item.hwndItem, caption.as_mut_ptr(), caption.len() as i32)
-    };
-    let font = SendMessageW(item.hwndItem, WM_GETFONT, 0, 0);
-    SelectObject(
+    let r = item.rcItem;
+    fill(
         dc,
-        if font == 0 {
-            GetStockObject(DEFAULT_GUI_FONT)
+        &r,
+        if system {
+            GetSysColor(COLOR_BTNFACE)
+        } else if rail || (200..=204).contains(&id) {
+            RAIL
         } else {
-            font as HGDIOBJ
+            CANVAS
         },
     );
+    paint::rounded(
+        dc,
+        r,
+        bg,
+        if nav && !system && !selected {
+            bg
+        } else {
+            outline
+        },
+        6,
+    );
     SetBkMode(dc, TRANSPARENT as i32);
-    SetTextColor(dc, fg);
-    let mut text = item.rcItem;
-    text.left += if rail && !collapsed { 12 } else { 5 };
-    text.right -= 5;
-    let align = if rail && !collapsed {
-        DT_LEFT
+    let mut text = r;
+    let mut caption = [0u16; 256];
+    let len = GetWindowTextW(item.hwndItem, caption.as_mut_ptr(), caption.len() as i32);
+    let center = (r.top + r.bottom) / 2;
+    let icon_only =
+        rail && (collapsed || r.right - r.left < 90 || (id == 110 && r.right - r.left < 115));
+    if rail {
+        let x = if icon_only {
+            (r.left + r.right - 18) / 2
+        } else {
+            r.left + 11
+        };
+        if nav {
+            paint::glyph(dc, id - 100 + 1, x, center - 9, bg, fg);
+        } else {
+            for y in [-5, 0, 5] {
+                fill(
+                    dc,
+                    &RECT {
+                        left: x + 2,
+                        right: x + 16,
+                        top: center + y,
+                        bottom: center + y + 2,
+                    },
+                    fg,
+                );
+            }
+        }
+        text.left = x + 28;
+        text.right -= 11;
+        if !system && !icon_only && (103..=105).contains(&id) && text.right - text.left >= 175 {
+            let tag = RECT {
+                left: text.right - 68,
+                right: text.right,
+                top: center - 8,
+                bottom: center + 8,
+            };
+            paint::rounded(dc, tag, PANEL, blend(PANEL, rgb(255, 255, 255), 7), 8);
+            paint::label(
+                dc,
+                &"(in progress)".encode_utf16().collect::<Vec<_>>(),
+                tag,
+                10,
+                600,
+                rgb(108, 116, 134),
+                DT_CENTER,
+            );
+            text.right = tag.left - 6;
+        }
     } else {
-        DT_CENTER
-    };
-    if len > 0 && text.left < text.right {
-        DrawTextW(
+        text.left += 3;
+        text.right -= 3;
+    }
+    if !icon_only && text.right > text.left && len > 0 {
+        paint::label(
             dc,
-            caption.as_ptr(),
-            len,
-            &mut text,
-            align | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS,
+            &caption[..len as usize],
+            text,
+            if rail { 13 } else { 14 },
+            if rail { 500 } else { 400 },
+            fg,
+            if rail { DT_LEFT } else { DT_CENTER },
         );
     }
     if focused {
