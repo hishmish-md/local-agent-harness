@@ -1,6 +1,7 @@
 #![windows_subsystem = "windows"]
 mod chrome;
 mod flow;
+mod home_surface;
 mod native_layout;
 mod operator;
 mod qat;
@@ -70,6 +71,7 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
         }
         WM_ERASEBKGND => {
             chrome::surface(hwnd, wp as _, RAIL_COLLAPSED.get());
+            home_surface::background(hwnd, wp as _);
             1
         }
         WM_DRAWITEM => {
@@ -78,15 +80,23 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
                     (s.active_view, chrome::tint(&s.prefs.tint_preset))
                 })
             });
-            if chrome::draw_button(lp, active, RAIL_COLLAPSED.get(), accent) {
+            if (active == 0 && home_surface::draw(hwnd, lp, accent))
+                || chrome::draw_button(lp, active, RAIL_COLLAPSED.get(), accent)
+            {
                 1
             } else {
                 DefWindowProcW(hwnd, msg, wp, lp)
             }
         }
         WM_CTLCOLORSTATIC | WM_CTLCOLOREDIT | WM_CTLCOLORLISTBOX | WM_CTLCOLORBTN => {
-            chrome::control_color(msg, wp as _, lp as _)
+            home_surface::colors(hwnd, msg, wp as _, lp as _)
+                .or_else(|| chrome::control_color(msg, wp as _, lp as _))
                 .unwrap_or_else(|| DefWindowProcW(hwnd, msg, wp, lp))
+        }
+        WM_VSCROLL | WM_MOUSEWHEEL
+            if native_layout::home_scroll(hwnd, msg, wp, RAIL_COLLAPSED.get()) =>
+        {
+            0
         }
         WM_SETTINGCHANGE | WM_SYSCOLORCHANGE => {
             update_chrome(hwnd);
@@ -128,6 +138,10 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
                 return 0;
             }
             if id >= 400 && views::command(hwnd, id) {
+                if matches!(id, 402 | 418 | 420 | 421) {
+                    native_layout::apply(hwnd, RAIL_COLLAPSED.get());
+                    update_chrome(hwnd);
+                }
                 if views::settings::may_change_tint(id) {
                     update_chrome(hwnd);
                 }
@@ -164,6 +178,7 @@ fn main() {
         if RegisterClassW(&wc) == 0 {
             return;
         }
+        let (initial_width, initial_height) = native_layout::initial_size();
         let hwnd = CreateWindowExW(
             0,
             class.as_ptr(),
@@ -171,8 +186,8 @@ fn main() {
             WS_OVERLAPPEDWINDOW,
             CW_USEDEFAULT,
             CW_USEDEFAULT,
-            840,
-            590,
+            initial_width,
+            initial_height,
             null_mut(),
             null_mut(),
             instance,
@@ -272,7 +287,11 @@ fn main() {
         ShowWindow(hwnd, SW_SHOW);
         let mut m = MSG::default();
         while GetMessageW(&mut m, null_mut(), 0, 0) > 0 {
-            if IsDialogMessageW(hwnd, &m) == 0 {
+            if IsDialogMessageW(hwnd, &m) != 0 {
+                if m.message == WM_KEYDOWN && m.wParam == 9 {
+                    native_layout::reveal_focus(hwnd, RAIL_COLLAPSED.get());
+                }
+            } else {
                 TranslateMessage(&m);
                 DispatchMessageW(&m);
             }

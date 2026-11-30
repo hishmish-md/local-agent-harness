@@ -1,11 +1,13 @@
 use super::{
     btn, combo,
     data::{build_offline_chat_reply, pick_greeting, sanitize_display_name, AGENTS},
-    edit_line, edit_multi, get_combo_sel, get_text, lbl, render as render_view, set_enabled,
-    set_multi_text, set_text,
+    edit_line, edit_multi, get_combo_sel, get_text, lbl, set_enabled, set_multi_text, set_text,
     state::{save_prefs, ChatEntry, STATE},
 };
+use crate::home_surface::{font, Font, CARDS};
+use crate::show_view as render_view;
 use windows_sys::Win32::Foundation::HWND;
+use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
 const ID_GREETING: usize = 400;
 const ID_SUBTITLE: usize = 401;
@@ -44,7 +46,7 @@ const SAMPLE_RECEIPT: &str = r#"{
 unsafe fn show_name_editor(hwnd: HWND, editing: bool) {
     use windows_sys::Win32::UI::WindowsAndMessaging::{GetDlgItem, ShowWindow, SW_HIDE, SW_SHOW};
     for (id, show) in [
-        (ID_SUBTITLE, !editing),
+        (428, editing),
         (ID_NAME_INPUT, editing),
         (ID_SAVE_NAME, editing),
         (ID_CANCEL_NAME, editing),
@@ -140,64 +142,82 @@ pub unsafe fn render(hwnd: HWND) {
         )
     });
 
-    lbl(hwnd, &greeting, 195, 150, 410, 20, ID_GREETING);
-    btn(hwnd, "Edit name", 608, 150, 82, 24, ID_EDIT_NAME);
-    btn(hwnd, "New Greeting", 695, 150, 110, 24, ID_REFRESH_GREETING);
-    lbl(hwnd, subtitle, 195, 174, 610, 18, ID_SUBTITLE);
-    edit_line(hwnd, "", 195, 174, 375, 22, ID_NAME_INPUT);
-    btn(hwnd, "Save", 576, 174, 72, 22, ID_SAVE_NAME);
-    btn(hwnd, "Cancel", 654, 174, 72, 22, ID_CANCEL_NAME);
+    // Home has its own scrollable layout. Keep the actual controls as direct
+    // children, so dialog navigation, accessibility and operator IDs survive.
+    let label = |id, text: &str| lbl(hwnd, text, 195, 150, 200, 30, id);
+    let button = |id, text: &str| btn(hwnd, text, 195, 150, 140, 32, id);
+    label(ID_GREETING, &greeting);
+    button(ID_EDIT_NAME, "Edit name");
+    button(ID_REFRESH_GREETING, "Shuffle greeting");
+    label(428, "Display name");
+    edit_line(hwnd, "", 195, 150, 200, 28, ID_NAME_INPUT);
+    button(ID_SAVE_NAME, "Save");
+    button(ID_CANCEL_NAME, "Cancel");
+    button(ID_SAMPLE_RECEIPT, "View sample Stop receipt");
+    label(
+        ID_HOME_SUMMARY,
+        "Read-only offline example, not this session.",
+    );
+    label(ID_SUBTITLE, subtitle);
     show_name_editor(hwnd, false);
-
-    let agent_names: Vec<&str> = AGENTS.iter().map(|a| a.name).collect();
-    combo(
+    label(426, "Agent");
+    let names: Vec<_> = AGENTS.iter().map(|a| a.name).collect();
+    combo(hwnd, 195, 150, 120, 140, ID_AGENT_COMBO, &names, agent_idx);
+    label(ID_CHAT_BOUNDARY, "Simulated offline");
+    button(ID_CLEAR_BTN, "Clear chat");
+    edit_multi(hwnd, &log_text, 195, 150, 300, 50, ID_CHAT_LOG, true);
+    for (i, starter) in starters.iter().enumerate() {
+        button(ID_CHIP_1 + i, starter);
+    }
+    label(427, "Ask the offline simulated agent…");
+    super::create_ctrl(
         hwnd,
+        "EDIT",
+        "",
+        WS_TABSTOP | WS_BORDER | super::ES_MULTILINE | super::ES_AUTOVSCROLL,
+        0,
         195,
-        198,
-        120,
-        140,
-        ID_AGENT_COMBO,
-        &agent_names,
-        agent_idx,
+        150,
+        300,
+        44,
+        ID_PROMPT_INPUT,
     );
-    btn(hwnd, starters[0], 325, 198, 480, 24, ID_CHIP_1);
-    btn(hwnd, starters[1], 195, 226, 300, 24, ID_CHIP_2);
-    btn(hwnd, starters[2], 505, 226, 300, 24, ID_CHIP_3);
-
-    lbl(
-        hwnd,
-        "Simulated offline chat; no live model or network.",
-        195,
-        255,
-        430,
-        18,
-        ID_CHAT_BOUNDARY,
-    );
-    btn(
-        hwnd,
-        "Sample Stop receipt",
-        648,
-        253,
-        157,
-        22,
-        ID_SAMPLE_RECEIPT,
-    );
-    edit_multi(hwnd, &log_text, 195, 280, 610, 116, ID_CHAT_LOG, true);
-    lbl(hwnd, "Crew Runs: simulation | Readiness: local checks | Models: pinned QAT\r\nIsolation: fixtures | Portable: command preview | Skills: local drafts", 195, 402, 485, 36, ID_HOME_SUMMARY);
-    btn(hwnd, "Crew Runs", 692, 405, 113, 25, ID_JUMP_CREW);
-
-    edit_line(hwnd, "", 195, 450, 420, 24, ID_PROMPT_INPUT);
-    btn(hwnd, "Send", 622, 450, 75, 24, ID_SEND_BTN);
-    btn(hwnd, "Clear", 703, 450, 102, 24, ID_CLEAR_BTN);
-
-    btn(hwnd, "Open Suggested", 195, 482, 115, 26, ID_JUMP_SUGGESTED);
+    button(ID_SEND_BTN, "Send offline");
+    for card in CARDS {
+        button(
+            card.id,
+            &format!(
+                "{} — {}. {} {}",
+                card.title, card.status, card.body, card.action
+            ),
+        );
+    }
+    button(ID_JUMP_SUGGESTED, "Open suggested view");
+    button(ID_JUMP_SETTINGS, "Settings");
     set_enabled(hwnd, ID_JUMP_SUGGESTED, suggested.is_some());
-    btn(hwnd, "Readiness", 316, 482, 78, 26, ID_JUMP_READINESS);
-    btn(hwnd, "Models", 400, 482, 70, 26, ID_JUMP_MODELS);
-    btn(hwnd, "Skills", 476, 482, 65, 26, ID_JUMP_SKILLS);
-    btn(hwnd, "Isolation", 547, 482, 75, 26, ID_JUMP_ISOLATION);
-    btn(hwnd, "Portable", 628, 482, 75, 26, ID_JUMP_PORTABLE);
-    btn(hwnd, "Settings", 709, 482, 96, 26, ID_JUMP_SETTINGS);
+    super::create_ctrl(
+        hwnd,
+        "SCROLLBAR",
+        "Home scroll",
+        SBS_VERT as u32,
+        0,
+        195,
+        150,
+        16,
+        100,
+        448,
+    );
+    for id in 400..=428 {
+        let child = GetDlgItem(hwnd, id);
+        if !child.is_null() {
+            SendMessageW(
+                child,
+                WM_SETFONT,
+                font(if id == 400 { Font::Hero } else { Font::Body }) as _,
+                0,
+            );
+        }
+    }
 }
 
 pub unsafe fn command(hwnd: HWND, id: usize) -> bool {

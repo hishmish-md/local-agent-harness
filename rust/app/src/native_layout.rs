@@ -301,6 +301,19 @@ unsafe fn sizing(hwnd: HWND, closed_height: i32) -> Sizing {
     }
 }
 
+/// Prefer the desktop oracle viewport on large displays, bounded by the work area.
+pub(crate) unsafe fn initial_size() -> (i32, i32) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{SystemParametersInfoW, SPI_GETWORKAREA};
+    let mut area = RECT::default();
+    if SystemParametersInfoW(SPI_GETWORKAREA, 0, (&mut area as *mut RECT).cast(), 0) == 0 {
+        return (840, 590);
+    }
+    (
+        (area.right - area.left).min(1456),
+        (area.bottom - area.top).min(1039),
+    )
+}
+
 /// Captures original view geometry after rendering and before the first layout.
 /// Include hidden controls: e.g. Home's name editor can be shown without rendering again.
 ///
@@ -308,6 +321,7 @@ unsafe fn sizing(hwnd: HWND, closed_height: i32) -> Sizing {
 /// `parent` must be the live workbench window on the calling UI thread. Call once
 /// per fresh render, while the direct child controls are still at their authored positions.
 pub(crate) unsafe fn reset_view(parent: HWND) {
+    HOME_SCROLL.set(0);
     let mut controls = Vec::new();
     let mut hwnd = GetWindow(parent, GW_CHILD);
     while !hwnd.is_null() {
@@ -384,6 +398,10 @@ pub(crate) unsafe fn apply(parent: HWND, collapsed: bool) {
             .map(|(_, controls)| Rc::clone(controls))
     });
     if let Some(controls) = controls {
+        if !GetDlgItem(parent, 448).is_null() {
+            arrange_home(parent, &layout, &controls);
+            return;
+        }
         let rows = Rows::new(&controls, layout.bottom - layout.top);
         for control in controls.iter() {
             if GetDlgItem(parent, control.id) == control.hwnd {
@@ -397,6 +415,11 @@ pub(crate) unsafe fn apply(parent: HWND, collapsed: bool) {
         }
     }
 }
+
+#[path = "home_layout.rs"]
+mod home_layout;
+use home_layout::{arrange_home, HOME_SCROLL};
+pub(crate) use home_layout::{home_scroll, reveal_focus};
 
 #[cfg(test)]
 mod tests {

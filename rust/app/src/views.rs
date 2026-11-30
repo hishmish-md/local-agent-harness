@@ -460,7 +460,7 @@ pub unsafe fn command(hwnd: HWND, id: usize) -> bool {
             true
         }
         802 => {
-            render(hwnd, 0);
+            crate::show_view(hwnd, 0);
             true
         }
         _ => false,
