@@ -79,7 +79,7 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
         WM_DRAWITEM => {
             let (active, accent) = views::state::STATE.with(|state| {
                 state.try_borrow().map_or((0, chrome::tint("violet")), |s| {
-                    (s.active_view, chrome::tint(&s.prefs.tint_preset))
+                    (s.active_view, views::settings::active_accent(&s.prefs))
                 })
             });
             if (active == 1 && views::crew_run_panel::draw(lp))
@@ -95,6 +95,10 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
             home_surface::colors(hwnd, msg, wp as _, lp as _)
                 .or_else(|| chrome::control_color(msg, wp as _, lp as _))
                 .unwrap_or_else(|| DefWindowProcW(hwnd, msg, wp, lp))
+        }
+        WM_HSCROLL if views::settings::handle_hue_scroll(hwnd, wp, lp) => {
+            update_chrome(hwnd);
+            0
         }
         WM_VSCROLL | WM_MOUSEWHEEL
             if native_layout::home_scroll(hwnd, msg, wp, RAIL_COLLAPSED.get()) =>

@@ -59,6 +59,7 @@ pub struct WorkbenchPrefs {
     pub default_agent: String,
     pub backdrop_mode: String,
     pub tint_preset: String,
+    pub tint_hue: Option<u16>,
     pub chat_history: Vec<ChatEntry>,
     pub skill_drafts: Vec<SkillRecord>,
 }
@@ -70,6 +71,7 @@ impl Default for WorkbenchPrefs {
             default_agent: "Coder".to_string(),
             backdrop_mode: "standard".to_string(),
             tint_preset: "violet".to_string(),
+            tint_hue: None,
             chat_history: Vec::new(),
             skill_drafts: Vec::new(),
         }
@@ -228,12 +230,9 @@ pub fn load_prefs_into_state(st: &mut AppState) {
         }
     }
     if let Some(tp) = obj.get("tintPreset").and_then(|v| v.as_str()) {
-        if matches!(
-            tp,
-            "violet" | "cobalt" | "mint" | "slate" | "sunset" | "rose"
-        ) {
-            st.prefs.tint_preset = tp.to_string();
-        }
+        let (preset, hue) = super::settings::normalized_tint(tp, obj.get("tintHue").and_then(Value::as_u64));
+        st.prefs.tint_preset = preset.to_owned();
+        st.prefs.tint_hue = hue;
     }
     if let Some(hist) = obj.get("chatHistory").and_then(|v| v.as_array()) {
         let mut parsed: Vec<ChatEntry> =
@@ -256,7 +255,7 @@ pub fn save_prefs(prefs: &WorkbenchPrefs) {
     if fs::create_dir_all(&dir).is_err() {
         return;
     }
-    let payload = json!({
+    let mut payload = json!({
         "displayName": prefs.display_name,
         "defaultAgent": prefs.default_agent,
         "backdropMode": prefs.backdrop_mode,
@@ -264,6 +263,9 @@ pub fn save_prefs(prefs: &WorkbenchPrefs) {
         "chatHistory": prefs.chat_history.iter().map(|c| c.to_json_value()).collect::<Vec<_>>(),
         "skillDrafts": prefs.skill_drafts.iter().map(|s| s.to_json_value()).collect::<Vec<_>>(),
     });
+    if let Some(hue) = prefs.tint_hue {
+        payload["tintHue"] = json!(hue);
+    }
     if let Ok(mut f) = fs::File::create(prefs_path()) {
         let _ = f.write_all(
             serde_json::to_string_pretty(&payload)

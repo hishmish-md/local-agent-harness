@@ -35,6 +35,7 @@ dependencies = [
  "pw_lifecycle",
  "pw_receipt",
  "pw_roster",
+ "pw_settings",
  "serde_json",
  "sha2",
  "windows-sys",
@@ -121,6 +122,10 @@ version = "0.1.0"
 
 [[package]]
 name = "pw_roster"
+version = "0.1.0"
+
+[[package]]
+name = "pw_settings"
 version = "0.1.0"
 
 [[package]]

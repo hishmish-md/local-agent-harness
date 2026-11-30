@@ -151,7 +151,7 @@ pub(crate) unsafe fn background(hwnd: HWND, dc: HDC) {
             .try_borrow()
             .map(|s| {
                 (
-                    crate::chrome::tint(&s.prefs.tint_preset),
+                    crate::views::settings::active_accent(&s.prefs),
                     s.prefs.backdrop_mode == "minimal",
                 )
             })

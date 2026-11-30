@@ -1,12 +1,16 @@
+mod controls;
+mod tint;
+
 use super::{
     btn, combo,
     data::{normalize_agent, sanitize_display_name, AGENTS, REMAINING_GAPS},
     edit_line, edit_multi, get_combo_sel, get_text, lbl, set_combo_sel, set_enabled,
     set_multi_text, set_text,
-    state::{reset_all_prefs, save_prefs, AppState, STATE},
+    state::{reset_all_prefs, save_prefs, AppState, WorkbenchPrefs, STATE},
 };
 use std::cell::Cell;
-use windows_sys::Win32::Foundation::HWND;
+use tint::Tint;
+use windows_sys::Win32::Foundation::{HWND, LPARAM, WPARAM};
 
 const ID_LBL_NAME: usize = 750;
 const ID_NAME_EDIT: usize = 751;
@@ -28,7 +32,55 @@ const ID_CONFIRM_ACTION_BTN: usize = 766;
 const ID_CANCEL_ACTION_BTN: usize = 767;
 
 const BACKDROPS: [&str; 3] = ["standard", "subtle", "minimal"];
-const TINTS: [&str; 6] = ["violet", "cobalt", "mint", "slate", "sunset", "rose"];
+fn selected_tint(prefs: &WorkbenchPrefs) -> Tint {
+    Tint::from_saved(&prefs.tint_preset, prefs.tint_hue.map(u64::from))
+}
+
+pub(super) fn normalized_tint(preset: &str, hue: Option<u64>) -> (&'static str, Option<u16>) {
+    Tint::from_saved(preset, hue).parts()
+}
+
+pub(crate) fn active_accent(prefs: &WorkbenchPrefs) -> u32 {
+    selected_tint(prefs).colorref()
+}
+
+fn update_tint(st: &mut AppState, tint: Tint) -> bool {
+    let (preset, hue) = tint.parts();
+    if st.prefs.tint_preset == preset && st.prefs.tint_hue == hue {
+        return false;
+    }
+    preset.clone_into(&mut st.prefs.tint_preset);
+    st.prefs.tint_hue = hue;
+    true
+}
+
+pub(crate) unsafe fn handle_hue_scroll(hwnd: HWND, wp: WPARAM, lp: LPARAM) -> bool {
+    if STATE.with(|s| s.borrow().active_view) != 8 {
+        return false;
+    }
+    let Some((hue, preview)) = controls::hue_scroll(hwnd, lp as HWND, (wp & 0xffff) as u32) else {
+        return false;
+    };
+    let tint = Tint::from_saved("custom", Some(hue));
+    let changed = STATE.with(|s| {
+        let mut st = s.borrow_mut();
+        let changed = update_tint(&mut st, tint);
+        if controls::should_persist(preview, changed) {
+            save_prefs(&st.prefs);
+            st.settings_status = format!("Custom hue saved: {}.", tint.color_label());
+        } else if changed {
+            st.settings_status = "Previewing custom hue.".into();
+        }
+        changed
+    });
+    if changed {
+        set_pending_ui(hwnd, PendingAction::None);
+        set_combo_sel(hwnd, ID_TINT_COMBO, usize::MAX);
+        controls::sync(hwnd, tint, false);
+    }
+    update_status_box(hwnd);
+    true
+}
 
 pub(crate) fn may_change_tint(id: usize) -> bool {
     matches!(
@@ -111,17 +163,18 @@ fn apply_backdrop_mode(st: &mut AppState, sel: usize) -> bool {
 }
 
 fn apply_tint_preset(st: &mut AppState, sel: usize) -> bool {
-    let next = TINTS.get(sel).copied().unwrap_or("violet");
-    if st.prefs.tint_preset == next {
+    let Some(tint) = Tint::from_index(sel) else {
+        return false;
+    };
+    if !update_tint(st, tint) {
         return false;
     }
-    st.prefs.tint_preset = next.into();
-    st.settings_status = format!("Tint preset saved: {}.", next);
+    st.settings_status = format!("Tint preset saved: {}.", tint.parts().0);
     true
 }
 
 fn reset_tint_to_violet(st: &mut AppState) {
-    st.prefs.tint_preset = "violet".into();
+    update_tint(st, Tint::DEFAULT);
     st.settings_status = "Tint preset reset to violet.".into();
 }
 
@@ -186,7 +239,7 @@ fn execute_pending_action(st: &mut AppState, action: PendingAction) -> bool {
 pub unsafe fn render(hwnd: HWND) {
     PENDING_ACTION.with(|p| p.set(PendingAction::None));
 
-    let (name, agent_idx, backdrop_idx, tint_idx, status_text) = STATE.with(|s| {
+    let (name, agent_idx, backdrop_idx, tint, status_text) = STATE.with(|s| {
         let st = s.borrow();
         let a_idx = AGENTS
             .iter()
@@ -196,10 +249,7 @@ pub unsafe fn render(hwnd: HWND) {
             .iter()
             .position(|&b| b == st.prefs.backdrop_mode)
             .unwrap_or(0);
-        let t_idx = TINTS
-            .iter()
-            .position(|&t| t == st.prefs.tint_preset)
-            .unwrap_or(0);
+        let tint = selected_tint(&st.prefs);
         let txt = format_settings_status(
             &st.settings_status,
             &st.prefs.display_name,
@@ -207,7 +257,7 @@ pub unsafe fn render(hwnd: HWND) {
             &st.prefs.backdrop_mode,
             &st.prefs.tint_preset,
         );
-        (st.prefs.display_name.clone(), a_idx, b_idx, t_idx, txt)
+        (st.prefs.display_name.clone(), a_idx, b_idx, tint, txt)
     });
 
     lbl(hwnd, "Display Name:", 195, 153, 85, 18, ID_LBL_NAME);
@@ -240,13 +290,23 @@ pub unsafe fn render(hwnd: HWND) {
     );
 
     lbl(hwnd, "Tint:", 600, 183, 35, 18, ID_LBL_TINT);
-    combo(hwnd, 640, 180, 110, 130, ID_TINT_COMBO, &TINTS, tint_idx);
+    combo(
+        hwnd,
+        640,
+        180,
+        110,
+        130,
+        ID_TINT_COMBO,
+        &Tint::PRESETS,
+        tint.index().unwrap_or(usize::MAX),
+    );
+    controls::render(hwnd, tint);
 
     btn(
         hwnd,
         "Clear Chat History",
         195,
-        212,
+        246,
         130,
         25,
         ID_CLEAR_CHAT_BTN,
@@ -255,7 +315,7 @@ pub unsafe fn render(hwnd: HWND) {
         hwnd,
         "Clear Skill Drafts",
         332,
-        212,
+        246,
         130,
         25,
         ID_CLEAR_DRAFTS_BTN,
@@ -264,7 +324,7 @@ pub unsafe fn render(hwnd: HWND) {
         hwnd,
         "Reset All Local Data",
         469,
-        212,
+        246,
         145,
         25,
         ID_RESET_ALL_BTN,
@@ -273,7 +333,7 @@ pub unsafe fn render(hwnd: HWND) {
         hwnd,
         "Reset Tint to Violet",
         621,
-        212,
+        246,
         145,
         25,
         ID_RESET_TINT_BTN,
@@ -283,12 +343,12 @@ pub unsafe fn render(hwnd: HWND) {
         hwnd,
         "Confirm Action",
         195,
-        244,
+        278,
         150,
         24,
         ID_CONFIRM_ACTION_BTN,
     );
-    btn(hwnd, "Cancel", 352, 244, 110, 24, ID_CANCEL_ACTION_BTN);
+    btn(hwnd, "Cancel", 352, 278, 110, 24, ID_CANCEL_ACTION_BTN);
     set_enabled(hwnd, ID_CONFIRM_ACTION_BTN, false);
     set_enabled(hwnd, ID_CANCEL_ACTION_BTN, false);
 
@@ -296,7 +356,7 @@ pub unsafe fn render(hwnd: HWND) {
         hwnd,
         "Admin Observer Mode (in progress)",
         195,
-        274,
+        308,
         240,
         24,
         ID_OBSERVER_BTN,
@@ -305,7 +365,7 @@ pub unsafe fn render(hwnd: HWND) {
         hwnd,
         "OS Pipe Broker Policy (in progress)",
         442,
-        274,
+        308,
         240,
         24,
         ID_PIPE_BTN,
@@ -313,7 +373,7 @@ pub unsafe fn render(hwnd: HWND) {
     set_enabled(hwnd, ID_OBSERVER_BTN, false);
     set_enabled(hwnd, ID_PIPE_BTN, false);
 
-    edit_multi(hwnd, &status_text, 195, 304, 610, 208, ID_STATUS_EDIT, true);
+    edit_multi(hwnd, &status_text, 195, 338, 610, 174, ID_STATUS_EDIT, true);
 }
 
 unsafe fn set_pending_ui(hwnd: HWND, action: PendingAction) {
@@ -393,6 +453,7 @@ pub unsafe fn command(hwnd: HWND, id: usize) -> bool {
                 let changed = STATE.with(|s| {
                     let mut st = s.borrow_mut();
                     if apply_tint_preset(&mut st, sel) {
+                        controls::cancel_preview();
                         save_prefs(&st.prefs);
                         true
                     } else {
@@ -401,12 +462,16 @@ pub unsafe fn command(hwnd: HWND, id: usize) -> bool {
                 });
                 if changed {
                     set_pending_ui(hwnd, PendingAction::None);
+                    if let Some(tint) = Tint::from_index(sel) {
+                        controls::sync(hwnd, tint, true);
+                    }
                     update_status_box(hwnd);
                 }
             }
             true
         }
         ID_RESET_TINT_BTN => {
+            controls::cancel_preview();
             set_pending_ui(hwnd, PendingAction::None);
             STATE.with(|s| {
                 let mut st = s.borrow_mut();
@@ -414,6 +479,7 @@ pub unsafe fn command(hwnd: HWND, id: usize) -> bool {
                 save_prefs(&st.prefs);
             });
             set_combo_sel(hwnd, ID_TINT_COMBO, 0);
+            controls::sync(hwnd, Tint::DEFAULT, true);
             update_status_box(hwnd);
             true
         }
@@ -465,6 +531,8 @@ pub unsafe fn command(hwnd: HWND, id: usize) -> bool {
                 st.prefs.display_name.clone()
             });
             if action == PendingAction::ResetAll {
+                controls::cancel_preview();
+                controls::sync(hwnd, Tint::DEFAULT, true);
                 set_text(hwnd, ID_NAME_EDIT, &def_name);
                 set_combo_sel(hwnd, ID_AGENT_COMBO, 0);
                 set_combo_sel(hwnd, ID_BACKDROP_COMBO, 0);
