@@ -6,7 +6,7 @@ use super::{
 };
 use crate::home_surface::{font, Font, CARDS};
 use crate::planner_ui::{
-    self, CMD_ADD_AGENT, CMD_ASSIGN_TASK, CMD_EDIT_AGENT, CMD_EDIT_TASK, CMD_TODAY_TASKS,
+    self, CMD_ADD_AGENT, CMD_ASSIGN_TASK, CMD_EDIT_AGENT, CMD_EDIT_TASK, CMD_TODAY_TASKS, CMD_TOGGLE_TASK_DONE,
 };
 use crate::show_view as render_view;
 use windows_sys::Win32::Foundation::HWND;
@@ -39,12 +39,13 @@ const ID_CHAT_BOUNDARY: usize = 423;
 const ID_HOME_SUMMARY: usize = 424;
 const ID_JUMP_CREW: usize = 425;
 
-const PLANNER: [(usize, &str); 5] = [
+const PLANNER: [(usize, &str); 6] = [
     (CMD_ADD_AGENT, "Add agent"),
     (CMD_TODAY_TASKS, "Today's tasks"),
     (CMD_EDIT_AGENT, "Edit latest agent"),
     (CMD_EDIT_TASK, "Edit latest task"),
     (CMD_ASSIGN_TASK, "Assign task"),
+    (CMD_TOGGLE_TASK_DONE, "Complete or reopen latest task"),
 ];
 
 unsafe fn refresh_planner(hwnd: HWND) {
@@ -57,6 +58,7 @@ unsafe fn refresh_planner(hwnd: HWND) {
         (431, agents),
         (432, tasks),
         (433, tasks && agents),
+        (434, tasks),
     ] {
         set_enabled(hwnd, id, enabled);
     }
@@ -180,7 +182,7 @@ pub unsafe fn render(hwnd: HWND) {
     );
     // The canonical landing page paints the populated name form by default.
     label(ID_SUBTITLE, subtitle);
-    label(434, "Planner");
+    label(435, "Planner");
     for (i, (_, caption)) in PLANNER.iter().enumerate() {
         button(429 + i, caption);
     }
@@ -232,7 +234,7 @@ pub unsafe fn render(hwnd: HWND) {
         100,
         448,
     );
-    for id in 400..=434 {
+    for id in 400..=435 {
         let child = GetDlgItem(hwnd, id);
         if !child.is_null() {
             SendMessageW(
@@ -247,7 +249,7 @@ pub unsafe fn render(hwnd: HWND) {
 
 pub unsafe fn command(hwnd: HWND, id: usize) -> bool {
     match id {
-        429..=433 => {
+        429..=434 => {
             planner_ui::handle_command(hwnd, PLANNER[id - 429].0);
             refresh_planner(hwnd);
             true

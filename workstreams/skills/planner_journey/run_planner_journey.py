@@ -15,9 +15,9 @@ import time
 WM_SETTEXT = 0x000C
 WM_CLOSE = 0x0010
 BM_CLICK = 0x00F5
-ADD_AGENT, TODAY_TASKS, EDIT_AGENT, EDIT_TASK, ASSIGN_TASK = range(429, 434)
+ADD_AGENT, TODAY_TASKS, EDIT_AGENT, EDIT_TASK, ASSIGN_TASK, TOGGLE_TASK = range(429, 435)
 CAPTIONS = {ADD_AGENT: "Add agent", TODAY_TASKS: "Today's tasks", EDIT_AGENT: "Edit latest agent",
-            EDIT_TASK: "Edit latest task", ASSIGN_TASK: "Assign task", 1: "Save", 2: "Cancel"}
+            EDIT_TASK: "Edit latest task", ASSIGN_TASK: "Assign task", TOGGLE_TASK: "Complete or reopen latest task", 1: "Save", 2: "Cancel"}
 ID_F1, ID_F2, ID_SAVE, ID_CANCEL = 5101, 5102, 1, 2
 
 user32 = ctypes.windll.user32
@@ -151,7 +151,7 @@ def main() -> int:
         p1, h1 = launch_app(exe, profile, "2026-12-01")
         try:
             user32.SetWindowPos(h1, 0, 0, 0, 760, 520, 0x0016)  # compact, no move/activate/z-order
-            for action in (EDIT_AGENT, EDIT_TASK, ASSIGN_TASK):
+            for action in (EDIT_AGENT, EDIT_TASK, ASSIGN_TASK, TOGGLE_TASK):
                 button = user32.GetDlgItem(h1, action)
                 assert button and not user32.IsWindowEnabled(button), CAPTIONS[action]
             drive_modal(h1, p1.pid, ADD_AGENT, "CrewPlannerAgentDlg", "Ada", "Coder")
@@ -163,6 +163,7 @@ def main() -> int:
             initial = drive_modal(h1, p1.pid, ASSIGN_TASK, "CrewPlannerAssignDlg", "task-001", "agent-001")
             assert initial == ("task-001", ""), initial
             assignment = drive_modal(h1, p1.pid, ASSIGN_TASK, "CrewPlannerAssignDlg", "task-001", "agent-002")
+            click_button(h1, TOGGLE_TASK)
             assert assignment == ("task-001", "agent-001"), assignment
         finally:
             close_app(p1, h1)
@@ -170,6 +171,8 @@ def main() -> int:
         # Day 2: reopen same disposable profile across day boundary.
         p2, h2 = launch_app(exe, profile, "2026-12-02")
         try:
+            assert json.loads(profile.read_text())["tasks"][0]["completed"] is True
+            click_button(h2, TOGGLE_TASK)
             day2 = drive_modal(h2, p2.pid, TODAY_TASKS, "CrewPlannerTaskDlg", "Discarded", None, save=False)
             assert day2 == ("", "2026-12-02"), day2
             t_title, t_day = drive_modal(h2, p2.pid, EDIT_TASK, "CrewPlannerTaskDlg", "Reviewed release", None)
@@ -182,9 +185,10 @@ def main() -> int:
         assert [(a['name'], a['role']) for a in data['agents']] == [('Ada', 'Coder'), ('Lin', 'Reviewer')]
         assert [(t['title'], t['task_day']) for t in data['tasks']] == [('Reviewed release', '2026-12-01')]
         actual = [(t["id"], t["assigned_agent_id"]) for t in data["tasks"]]
+        assert data["tasks"][0]["completed"] is False
         assert actual == [("task-001", "agent-002")], f"unexpected assignments: {actual}"
         assert data["tasks"][0]["override_explicit"] is True
-        print("PLANNER_JOURNEY_PASS button_entries=5 day1=2026-12-01 day2=2026-12-02 task_day=2026-12-01 assignee=agent-002 override_explicit=true")
+        print("PLANNER_JOURNEY_PASS button_entries=6 completion_reopen=true day1=2026-12-01 day2=2026-12-02 task_day=2026-12-01 assignee=agent-002 override_explicit=true")
         return 0
 
 
