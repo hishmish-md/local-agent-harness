@@ -434,8 +434,10 @@ pub unsafe fn render(hwnd: HWND, index: usize) {
         8 => settings::render(hwnd),
         _ => {}
     }
-    if let Some(view) = super::VIEWS.get(index) {
-        lbl(hwnd, &format!("{view}  |  Native"), 195, 520, 610, 18, 950);
+    if index != 1 {
+        if let Some(view) = super::VIEWS.get(index) {
+            lbl(hwnd, &format!("{view}  |  Native"), 195, 520, 610, 18, 950);
+        }
     }
 }
 

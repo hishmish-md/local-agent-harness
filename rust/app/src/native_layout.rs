@@ -400,6 +400,9 @@ pub(crate) unsafe fn apply(parent: HWND, collapsed: bool) {
     for (id, rect) in layout.chrome() {
         place(parent, GetDlgItem(parent, id), rect, Sizing::Fixed);
     }
+    if crate::views::crew_run_panel::arrange(parent, layout.left, layout.top, layout.right, layout.bottom) {
+        return;
+    }
     let controls = VIEW.with(|view| {
         view.borrow()
             .as_ref()

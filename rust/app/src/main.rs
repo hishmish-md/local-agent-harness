@@ -80,7 +80,8 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
                     (s.active_view, chrome::tint(&s.prefs.tint_preset))
                 })
             });
-            if (active == 0 && home_surface::draw(hwnd, lp, accent))
+            if (active == 1 && views::crew_run_panel::draw(lp))
+                || (active == 0 && home_surface::draw(hwnd, lp, accent))
                 || chrome::draw_button(lp, active, RAIL_COLLAPSED.get(), accent)
             {
                 1
@@ -287,6 +288,9 @@ fn main() {
         ShowWindow(hwnd, SW_SHOW);
         let mut m = MSG::default();
         while GetMessageW(&mut m, null_mut(), 0, 0) > 0 {
+            if views::crew_run_panel::activate_enter(hwnd, &m) {
+                continue;
+            }
             if IsDialogMessageW(hwnd, &m) != 0 {
                 if m.message == WM_KEYDOWN && m.wParam == 9 {
                     native_layout::reveal_focus(hwnd, RAIL_COLLAPSED.get());
