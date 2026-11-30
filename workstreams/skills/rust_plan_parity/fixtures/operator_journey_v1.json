@@ -1,0 +1,407 @@
+{
+  "schema": "neon_operator_journey_pack_v1",
+  "schema_version": 1,
+  "source_assignment": "7262769480",
+  "journeys": [
+    {
+      "journey_id": "preview_then_cancel",
+      "seat_id": "seat-alpha",
+      "run_id": "run-001",
+      "transition_authority": "proposed_integration_safety_check",
+      "note": "Preview readiness is reference semantics; UI cancel clearing consent before submission is a proposed integration safety check.",
+      "expected_visible_state": "cancelled_no_approval",
+      "input": {
+        "envelope": {
+          "schema": "dryrun_plan_envelope_v1",
+          "schema_version": 1,
+          "planner_schema": "offline_dryrun_plan_v1",
+          "alias": "valid",
+          "status": "ok",
+          "exit_code": 0,
+          "simulated": true,
+          "executed": false,
+          "execution_mode": "simulated_not_executed",
+          "skill_id": "fixture-skill-alpha",
+          "reason": "none",
+          "steps": [
+            {
+              "order": 1,
+              "step_id": "step-inspect",
+              "kind": "inspect_manifest",
+              "target": "fixture://skill/manifest",
+              "mode": "read_only"
+            },
+            {
+              "order": 2,
+              "step_id": "step-validate",
+              "kind": "validate_schema",
+              "target": "fixture://skill/schema",
+              "mode": "read_only"
+            },
+            {
+              "order": 3,
+              "step_id": "step-preview",
+              "kind": "preview_output",
+              "target": "fixture://skill/preview",
+              "mode": "read_only"
+            }
+          ]
+        },
+        "consent": null,
+        "current_revision": 1
+      },
+      "observed": {
+        "preview_exit": 2,
+        "preview_status": "refused",
+        "preview_text": "Plan Preview Card (plan_preview_card_v1)\nStatus: Preview unavailable (refused)\nExecution: Not triggered (live actions not authorized)\nRecommendation: Do not proceed; inspect refusal reason code\nReason: invalid_consent_type\nStep Count: 0",
+        "contract_exit": 2,
+        "contract_status": "rejected",
+        "contract_reason": "invalid_consent_type",
+        "controller_eligible": false,
+        "admitted_step_aliases": [],
+        "simulated": true,
+        "executed": false,
+        "execution_triggered": false,
+        "live_action_authorized": false
+      }
+    },
+    {
+      "journey_id": "preview_edit_stale_refused",
+      "seat_id": "seat-alpha",
+      "run_id": "run-002",
+      "transition_authority": "reference_semantics",
+      "note": "Editing the plan increments current_revision to 2; prior rev-1 consent is refused as stale_consent.",
+      "expected_visible_state": "refused_stale_consent",
+      "input": {
+        "envelope": {
+          "schema": "dryrun_plan_envelope_v1",
+          "schema_version": 1,
+          "planner_schema": "offline_dryrun_plan_v1",
+          "alias": "valid",
+          "status": "ok",
+          "exit_code": 0,
+          "simulated": true,
+          "executed": false,
+          "execution_mode": "simulated_not_executed",
+          "skill_id": "fixture-skill-alpha",
+          "reason": "none",
+          "steps": [
+            {
+              "order": 1,
+              "step_id": "step-inspect",
+              "kind": "inspect_manifest",
+              "target": "fixture://skill/manifest",
+              "mode": "read_only"
+            },
+            {
+              "order": 2,
+              "step_id": "step-validate",
+              "kind": "validate_schema",
+              "target": "fixture://skill/schema",
+              "mode": "read_only"
+            },
+            {
+              "order": 3,
+              "step_id": "step-preview",
+              "kind": "preview_output",
+              "target": "fixture://skill/preview",
+              "mode": "read_only"
+            }
+          ]
+        },
+        "consent": {
+          "consent_schema": "synthetic_plan_consent_v1",
+          "approved_fingerprint": "859b59079366615f6c2a66669403952ad820242bdeec78773e0a7563e6dacb1b",
+          "approved_revision": 1,
+          "scope": "simulated_dryrun_only",
+          "live_actions_allowed": false
+        },
+        "current_revision": 2
+      },
+      "observed": {
+        "preview_exit": 2,
+        "preview_status": "refused",
+        "preview_text": "Plan Preview Card (plan_preview_card_v1)\nStatus: Preview unavailable (refused)\nExecution: Not triggered (live actions not authorized)\nRecommendation: Do not proceed; inspect refusal reason code\nReason: stale_consent\nStep Count: 0",
+        "contract_exit": 2,
+        "contract_status": "rejected",
+        "contract_reason": "stale_consent",
+        "controller_eligible": false,
+        "admitted_step_aliases": [],
+        "simulated": true,
+        "executed": false,
+        "execution_triggered": false,
+        "live_action_authorized": false
+      }
+    },
+    {
+      "journey_id": "unchanged_repreview_explicit_approval",
+      "seat_id": "seat-alpha",
+      "run_id": "run-003",
+      "transition_authority": "reference_semantics",
+      "note": "Unchanged re-preview with explicit matching consent is eligible for simulated dry-run only and never executes.",
+      "expected_visible_state": "eligible_simulated_not_executed",
+      "input": {
+        "envelope": {
+          "schema": "dryrun_plan_envelope_v1",
+          "schema_version": 1,
+          "planner_schema": "offline_dryrun_plan_v1",
+          "alias": "valid",
+          "status": "ok",
+          "exit_code": 0,
+          "simulated": true,
+          "executed": false,
+          "execution_mode": "simulated_not_executed",
+          "skill_id": "fixture-skill-alpha",
+          "reason": "none",
+          "steps": [
+            {
+              "order": 1,
+              "step_id": "step-inspect",
+              "kind": "inspect_manifest",
+              "target": "fixture://skill/manifest",
+              "mode": "read_only"
+            },
+            {
+              "order": 2,
+              "step_id": "step-validate",
+              "kind": "validate_schema",
+              "target": "fixture://skill/schema",
+              "mode": "read_only"
+            },
+            {
+              "order": 3,
+              "step_id": "step-preview",
+              "kind": "preview_output",
+              "target": "fixture://skill/preview",
+              "mode": "read_only"
+            }
+          ]
+        },
+        "consent": {
+          "consent_schema": "synthetic_plan_consent_v1",
+          "approved_fingerprint": "859b59079366615f6c2a66669403952ad820242bdeec78773e0a7563e6dacb1b",
+          "approved_revision": 1,
+          "scope": "simulated_dryrun_only",
+          "live_actions_allowed": false
+        },
+        "current_revision": 1
+      },
+      "observed": {
+        "preview_exit": 0,
+        "preview_status": "preview_ready",
+        "preview_text": "Plan Preview Card (plan_preview_card_v1)\nStatus: Preview ready (simulated only, not executed)\nExecution: Not triggered (live actions not authorized)\nRecommendation: Review simulated read-only steps before any separate approval\nSkill: fixture-skill-alpha\nAlias: valid\nStep Count: 3\nSteps:\n  1. step-inspect | inspect_manifest | fixture://skill/manifest [read_only]\n  2. step-validate | validate_schema | fixture://skill/schema [read_only]\n  3. step-preview | preview_output | fixture://skill/preview [read_only]",
+        "contract_exit": 0,
+        "contract_status": "accepted_simulated",
+        "contract_reason": "none",
+        "controller_eligible": true,
+        "admitted_step_aliases": [
+          "step-inspect",
+          "step-validate",
+          "step-preview"
+        ],
+        "simulated": true,
+        "executed": false,
+        "execution_triggered": false,
+        "live_action_authorized": false
+      }
+    },
+    {
+      "journey_id": "seat_switch_original_consent_refused_reordered",
+      "seat_id": "seat-beta",
+      "run_id": "run-004",
+      "transition_authority": "proposed_integration_safety_check",
+      "note": "Switching selected seat/run to a different ordered proposal rejects prior seat consent (fingerprint mismatch).",
+      "expected_visible_state": "refused_cross_seat_mismatch",
+      "input": {
+        "envelope": {
+          "schema": "dryrun_plan_envelope_v1",
+          "schema_version": 1,
+          "planner_schema": "offline_dryrun_plan_v1",
+          "alias": "reordered",
+          "status": "ok",
+          "exit_code": 0,
+          "simulated": true,
+          "executed": false,
+          "execution_mode": "simulated_not_executed",
+          "skill_id": "fixture-skill-alpha",
+          "reason": "none",
+          "steps": [
+            {
+              "order": 1,
+              "step_id": "step-validate",
+              "kind": "validate_schema",
+              "target": "fixture://skill/schema",
+              "mode": "read_only"
+            },
+            {
+              "order": 2,
+              "step_id": "step-inspect",
+              "kind": "inspect_manifest",
+              "target": "fixture://skill/manifest",
+              "mode": "read_only"
+            },
+            {
+              "order": 3,
+              "step_id": "step-preview",
+              "kind": "preview_output",
+              "target": "fixture://skill/preview",
+              "mode": "read_only"
+            }
+          ]
+        },
+        "consent": {
+          "consent_schema": "synthetic_plan_consent_v1",
+          "approved_fingerprint": "859b59079366615f6c2a66669403952ad820242bdeec78773e0a7563e6dacb1b",
+          "approved_revision": 1,
+          "scope": "simulated_dryrun_only",
+          "live_actions_allowed": false
+        },
+        "current_revision": 1
+      },
+      "observed": {
+        "preview_exit": 2,
+        "preview_status": "refused",
+        "preview_text": "Plan Preview Card (plan_preview_card_v1)\nStatus: Preview unavailable (refused)\nExecution: Not triggered (live actions not authorized)\nRecommendation: Do not proceed; inspect refusal reason code\nReason: plan_order_or_content_mismatch\nStep Count: 0",
+        "contract_exit": 2,
+        "contract_status": "rejected",
+        "contract_reason": "plan_order_or_content_mismatch",
+        "controller_eligible": false,
+        "admitted_step_aliases": [],
+        "simulated": true,
+        "executed": false,
+        "execution_triggered": false,
+        "live_action_authorized": false
+      }
+    },
+    {
+      "journey_id": "seat_switch_original_consent_refused_same_count",
+      "seat_id": "seat-beta",
+      "run_id": "run-005",
+      "transition_authority": "proposed_integration_safety_check",
+      "note": "Switching selected seat/run to a same-count substituted proposal rejects prior seat consent with zero admitted steps.",
+      "expected_visible_state": "refused_cross_seat_same_count",
+      "input": {
+        "envelope": {
+          "schema": "dryrun_plan_envelope_v1",
+          "schema_version": 1,
+          "planner_schema": "offline_dryrun_plan_v1",
+          "alias": "valid",
+          "status": "ok",
+          "exit_code": 0,
+          "simulated": true,
+          "executed": false,
+          "execution_mode": "simulated_not_executed",
+          "skill_id": "fixture-skill-alpha",
+          "reason": "none",
+          "steps": [
+            {
+              "order": 1,
+              "step_id": "step-inspect",
+              "kind": "inspect_manifest",
+              "target": "fixture://skill/manifest",
+              "mode": "read_only"
+            },
+            {
+              "order": 2,
+              "step_id": "step-validate",
+              "kind": "validate_schema",
+              "target": "fixture://skill/schema",
+              "mode": "read_only"
+            },
+            {
+              "order": 3,
+              "step_id": "step-preview-seat-b",
+              "kind": "preview_output",
+              "target": "fixture://skill/preview",
+              "mode": "read_only"
+            }
+          ]
+        },
+        "consent": {
+          "consent_schema": "synthetic_plan_consent_v1",
+          "approved_fingerprint": "859b59079366615f6c2a66669403952ad820242bdeec78773e0a7563e6dacb1b",
+          "approved_revision": 1,
+          "scope": "simulated_dryrun_only",
+          "live_actions_allowed": false
+        },
+        "current_revision": 1
+      },
+      "observed": {
+        "preview_exit": 2,
+        "preview_status": "refused",
+        "preview_text": "Plan Preview Card (plan_preview_card_v1)\nStatus: Preview unavailable (refused)\nExecution: Not triggered (live actions not authorized)\nRecommendation: Do not proceed; inspect refusal reason code\nReason: plan_order_or_content_mismatch\nStep Count: 0",
+        "contract_exit": 2,
+        "contract_status": "rejected",
+        "contract_reason": "plan_order_or_content_mismatch",
+        "controller_eligible": false,
+        "admitted_step_aliases": [],
+        "simulated": true,
+        "executed": false,
+        "execution_triggered": false,
+        "live_action_authorized": false
+      }
+    },
+    {
+      "journey_id": "close_reopen_no_auto_approval",
+      "seat_id": "seat-alpha",
+      "run_id": "run-006",
+      "transition_authority": "proposed_integration_safety_check",
+      "note": "Closing and reopening a preview without fresh explicit consent must never auto-approve or admit steps.",
+      "expected_visible_state": "reopened_awaiting_fresh_consent",
+      "input": {
+        "envelope": {
+          "schema": "dryrun_plan_envelope_v1",
+          "schema_version": 1,
+          "planner_schema": "offline_dryrun_plan_v1",
+          "alias": "valid",
+          "status": "ok",
+          "exit_code": 0,
+          "simulated": true,
+          "executed": false,
+          "execution_mode": "simulated_not_executed",
+          "skill_id": "fixture-skill-alpha",
+          "reason": "none",
+          "steps": [
+            {
+              "order": 1,
+              "step_id": "step-inspect",
+              "kind": "inspect_manifest",
+              "target": "fixture://skill/manifest",
+              "mode": "read_only"
+            },
+            {
+              "order": 2,
+              "step_id": "step-validate",
+              "kind": "validate_schema",
+              "target": "fixture://skill/schema",
+              "mode": "read_only"
+            },
+            {
+              "order": 3,
+              "step_id": "step-preview",
+              "kind": "preview_output",
+              "target": "fixture://skill/preview",
+              "mode": "read_only"
+            }
+          ]
+        },
+        "consent": null,
+        "current_revision": 1
+      },
+      "observed": {
+        "preview_exit": 2,
+        "preview_status": "refused",
+        "preview_text": "Plan Preview Card (plan_preview_card_v1)\nStatus: Preview unavailable (refused)\nExecution: Not triggered (live actions not authorized)\nRecommendation: Do not proceed; inspect refusal reason code\nReason: invalid_consent_type\nStep Count: 0",
+        "contract_exit": 2,
+        "contract_status": "rejected",
+        "contract_reason": "invalid_consent_type",
+        "controller_eligible": false,
+        "admitted_step_aliases": [],
+        "simulated": true,
+        "executed": false,
+        "execution_triggered": false,
+        "live_action_authorized": false
+      }
+    }
+  ]
+}
