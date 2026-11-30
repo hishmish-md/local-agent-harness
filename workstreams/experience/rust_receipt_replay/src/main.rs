@@ -18,20 +18,32 @@ fn read_bounded(reader: impl Read) -> Result<Vec<u8>, Refused> {
 
 fn inspect() -> Result<String, Refused> {
     let args = env::args_os().skip(1).collect::<Vec<_>>();
-    let [mode, seat, run] = args.as_slice() else {
-        return Err(Refused);
-    };
-    let scope = Scope {
+    match args.as_slice() {
+        [mode, seat, run] if mode == "--demo" => view(
+            scope(seat, run)?,
+            include_bytes!("../fixtures/four_seat.v1.tsv"),
+        ),
+        [mode, seat, run] if mode == "--stdin" => {
+            view(scope(seat, run)?, &read_bounded(io::stdin().lock())?)
+        }
+        [mode, path, seat, run] if mode == "--inspect" => {
+            let scope = scope(seat, run)?;
+            let metadata = std::fs::metadata(path).map_err(|_| Refused)?;
+            if !metadata.is_file() || metadata.len() > MAX_RECORD_BYTES as u64 {
+                return Err(Refused);
+            }
+            let file = std::fs::File::open(path).map_err(|_| Refused)?;
+            view(scope, &read_bounded(file)?)
+        }
+        _ => Err(Refused),
+    }
+}
+
+fn scope<'a>(seat: &'a std::ffi::OsStr, run: &'a std::ffi::OsStr) -> Result<Scope<'a>, Refused> {
+    Ok(Scope {
         seat: seat.to_str().ok_or(Refused)?,
         run: run.to_str().ok_or(Refused)?,
-    };
-    if mode == "--demo" {
-        return view(scope, include_bytes!("../fixtures/four_seat.v1.tsv"));
-    }
-    if mode != "--stdin" {
-        return Err(Refused);
-    }
-    view(scope, &read_bounded(io::stdin().lock())?)
+    })
 }
 
 fn view(scope: Scope<'_>, bytes: &[u8]) -> Result<String, Refused> {
