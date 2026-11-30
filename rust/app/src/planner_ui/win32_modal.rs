@@ -14,6 +14,8 @@ use windows_sys::Win32::{
 
 #[link(name = "user32")]
 extern "system" {
+    fn EnableWindow(hwnd: HWND, enable: i32) -> i32;
+    fn IsWindowEnabled(hwnd: HWND) -> i32;
     fn GetFocus() -> HWND;
     fn SetFocus(hwnd: HWND) -> HWND;
 }
@@ -137,6 +139,10 @@ pub unsafe fn run_two_field_dialog(owner: HWND, spec: &TwoFieldSpec<'_>) -> TwoF
             focus_restored: false,
         };
     }
+    let disable_owner = !owner.is_null() && IsWindowEnabled(owner) != 0;
+    if disable_owner {
+        EnableWindow(owner, 0);
+    }
     let ed = WS_TABSTOP | ES_AUTOHSCROLL as u32;
     ctrl("STATIC", spec.label1, 0, 0, [16, 14, 340, 20], dlg, 0);
     let f1 = ctrl(
@@ -185,6 +191,9 @@ pub unsafe fn run_two_field_dialog(owner: HWND, spec: &TwoFieldSpec<'_>) -> TwoF
         }
     }
     let (code, val1, val2) = MODAL_OUT.with(|c| c.borrow().clone());
+    if disable_owner {
+        EnableWindow(owner, 1);
+    }
     let focus_restored = prev_focus.is_null() || !SetFocus(prev_focus).is_null();
     TwoFieldOut {
         saved: code == ID_SAVE,

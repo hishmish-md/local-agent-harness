@@ -21,7 +21,9 @@ pub(super) unsafe fn arrange_home(parent: HWND, layout: &Layout, controls: &[Vie
     let name_y = top + inset + title_h + 12;
     let editing = GetWindowLongW(GetDlgItem(parent, 419), GWL_STYLE) as u32 & WS_VISIBLE != 0;
     let receipt_y = name_y + if editing { 160 } else { 56 };
-    let chat_y = receipt_y + 92;
+    let planner_y = receipt_y + 86;
+    let planner_cols = ((inner + 8) / 154).clamp(1, 5);
+    let chat_y = planner_y + 30 + ((5 + planner_cols - 1) / planner_cols) * 40 + 18;
     let cols = ((w + 14) / (240 + 14)).clamp(1, 4);
     let narrow = w < 780;
     let chips_y = chat_y + 113;
@@ -72,6 +74,18 @@ pub(super) unsafe fn arrange_home(parent: HWND, layout: &Layout, controls: &[Vie
             422 => r(ix, receipt_y, 170, 32),
             424 => r(ix + 178, receipt_y + 6, inner - 178, 38),
             401 => r(ix, receipt_y + 49, inner, 32),
+            434 => r(ix, planner_y, inner, 24),
+            429..=433 => {
+                let i = c.id - 429;
+                let col = i % planner_cols;
+                let cell = (inner + 8) / planner_cols;
+                r(
+                    ix + col * cell,
+                    planner_y + 30 + i / planner_cols * 40,
+                    cell - 8,
+                    34,
+                )
+            }
             426 => r(cx, chat_y + 25, 37, 20),
             403 => r(cx + 40, chat_y + 19, 106, 24),
             423 => r(cx + 152, chat_y + 24, 128, 22),

@@ -5,6 +5,9 @@ use super::{
     state::{save_prefs, ChatEntry, STATE},
 };
 use crate::home_surface::{font, Font, CARDS};
+use crate::planner_ui::{
+    self, CMD_ADD_AGENT, CMD_ASSIGN_TASK, CMD_EDIT_AGENT, CMD_EDIT_TASK, CMD_TODAY_TASKS,
+};
 use crate::show_view as render_view;
 use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
@@ -35,6 +38,29 @@ const ID_SAMPLE_RECEIPT: usize = crate::receipt_view::SAMPLE_BUTTON;
 const ID_CHAT_BOUNDARY: usize = 423;
 const ID_HOME_SUMMARY: usize = 424;
 const ID_JUMP_CREW: usize = 425;
+
+const PLANNER: [(usize, &str); 5] = [
+    (CMD_ADD_AGENT, "Add agent"),
+    (CMD_TODAY_TASKS, "Today's tasks"),
+    (CMD_EDIT_AGENT, "Edit latest agent"),
+    (CMD_EDIT_TASK, "Edit latest task"),
+    (CMD_ASSIGN_TASK, "Assign task"),
+];
+
+unsafe fn refresh_planner(hwnd: HWND) {
+    let state = planner_ui::store::load_or_default(&planner_ui::store::default_profile_path());
+    let agents = state.as_ref().is_ok_and(|s| !s.agents.is_empty());
+    let tasks = state.as_ref().is_ok_and(|s| !s.tasks.is_empty());
+    for (id, enabled) in [
+        (429, state.is_ok()),
+        (430, state.is_ok()),
+        (431, agents),
+        (432, tasks),
+        (433, tasks && agents),
+    ] {
+        set_enabled(hwnd, id, enabled);
+    }
+}
 
 unsafe fn show_name_editor(hwnd: HWND, editing: bool) {
     use windows_sys::Win32::UI::WindowsAndMessaging::{GetDlgItem, ShowWindow, SW_HIDE, SW_SHOW};
@@ -154,6 +180,11 @@ pub unsafe fn render(hwnd: HWND) {
     );
     // The canonical landing page paints the populated name form by default.
     label(ID_SUBTITLE, subtitle);
+    label(434, "Planner");
+    for (i, (_, caption)) in PLANNER.iter().enumerate() {
+        button(429 + i, caption);
+    }
+    refresh_planner(hwnd);
     label(426, "Agent");
     let names: Vec<_> = AGENTS.iter().map(|a| a.name).collect();
     combo(hwnd, 195, 150, 120, 140, ID_AGENT_COMBO, &names, agent_idx);
@@ -201,7 +232,7 @@ pub unsafe fn render(hwnd: HWND) {
         100,
         448,
     );
-    for id in 400..=428 {
+    for id in 400..=434 {
         let child = GetDlgItem(hwnd, id);
         if !child.is_null() {
             SendMessageW(
@@ -216,6 +247,11 @@ pub unsafe fn render(hwnd: HWND) {
 
 pub unsafe fn command(hwnd: HWND, id: usize) -> bool {
     match id {
+        429..=433 => {
+            planner_ui::handle_command(hwnd, PLANNER[id - 429].0);
+            refresh_planner(hwnd);
+            true
+        }
         ID_EDIT_NAME => {
             let name = STATE.with(|s| s.borrow().prefs.display_name.clone());
             set_text(hwnd, ID_NAME_INPUT, &name);
