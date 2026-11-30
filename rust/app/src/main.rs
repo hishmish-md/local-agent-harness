@@ -4,6 +4,7 @@ mod flow;
 mod home_surface;
 mod native_layout;
 mod operator;
+mod planner_ui;
 mod qat;
 mod receipt_file;
 mod trace;
@@ -130,6 +131,9 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
                 );
                 native_layout::apply(hwnd, collapsed);
                 update_chrome(hwnd);
+                return 0;
+            }
+            if planner_ui::handle_command(hwnd, id) {
                 return 0;
             }
             if (200..=204).contains(&id) {
