@@ -1,6 +1,11 @@
 //! Shared keyboard-accessible Win32 two-field modal dialog with focus return.
 
+use std::cell::RefCell;
 use std::ptr::{null, null_mut};
+
+thread_local! {
+    static MODAL_OUT: RefCell<(isize, String, String)> = const { RefCell::new((0, String::new(), String::new())) };
+}
 use windows_sys::Win32::{
     Foundation::{HWND, LPARAM, LRESULT, WPARAM},
     System::LibraryLoader::GetModuleHandleW,
@@ -79,14 +84,16 @@ unsafe extern "system" fn dlg_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM)
         WM_COMMAND => {
             let id = (wp & 0xffff) as isize;
             if id == ID_SAVE || id == ID_CANCEL {
-                SetWindowLongPtrW(hwnd, GWLP_USERDATA, id);
+                let v1 = read_text(hwnd, ID_F1 as i32);
+                let v2 = read_text(hwnd, ID_F2 as i32);
+                MODAL_OUT.with(|c| *c.borrow_mut() = (id, v1, v2));
                 DestroyWindow(hwnd);
                 return 0;
             }
             DefWindowProcW(hwnd, msg, wp, lp)
         }
         WM_CLOSE => {
-            SetWindowLongPtrW(hwnd, GWLP_USERDATA, ID_CANCEL);
+            MODAL_OUT.with(|c| *c.borrow_mut() = (ID_CANCEL, String::new(), String::new()));
             DestroyWindow(hwnd);
             0
         }
@@ -177,9 +184,7 @@ pub unsafe fn run_two_field_dialog(owner: HWND, spec: &TwoFieldSpec<'_>) -> TwoF
             DispatchMessageW(&msg);
         }
     }
-    let code = GetWindowLongPtrW(dlg, GWLP_USERDATA);
-    let val1 = read_text(dlg, ID_F1 as i32);
-    let val2 = read_text(dlg, ID_F2 as i32);
+    let (code, val1, val2) = MODAL_OUT.with(|c| c.borrow().clone());
     let focus_restored = prev_focus.is_null() || !SetFocus(prev_focus).is_null();
     TwoFieldOut {
         saved: code == ID_SAVE,
