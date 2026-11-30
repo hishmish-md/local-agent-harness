@@ -1,0 +1,58 @@
+{
+  "schema": "b23_boundary_bridge_fixture_v1",
+  "case_id": "mismatched_different_seat_and_run",
+  "seat_id": "seat-alpha",
+  "run_id": "run-b23-001",
+  "plan_input": {
+    "envelope": {
+      "schema": "dryrun_plan_envelope_v1",
+      "schema_version": 1,
+      "planner_schema": "offline_dryrun_plan_v1",
+      "alias": "valid",
+      "status": "ok",
+      "exit_code": 0,
+      "simulated": true,
+      "executed": false,
+      "execution_mode": "simulated_not_executed",
+      "skill_id": "fixture-skill-alpha",
+      "reason": "none",
+      "steps": [
+        {
+          "order": 1,
+          "step_id": "step-inspect",
+          "kind": "inspect_manifest",
+          "target": "fixture://skill/manifest",
+          "mode": "read_only"
+        },
+        {
+          "order": 2,
+          "step_id": "step-validate",
+          "kind": "validate_schema",
+          "target": "fixture://skill/schema",
+          "mode": "read_only"
+        },
+        {
+          "order": 3,
+          "step_id": "step-preview",
+          "kind": "preview_output",
+          "target": "fixture://skill/preview",
+          "mode": "read_only"
+        }
+      ]
+    },
+    "consent": {
+      "consent_schema": "synthetic_plan_consent_v1",
+      "approved_fingerprint": "859b59079366615f6c2a66669403952ad820242bdeec78773e0a7563e6dacb1b",
+      "approved_revision": 1,
+      "scope": "simulated_dryrun_only",
+      "live_actions_allowed": false
+    },
+    "current_revision": 1
+  },
+  "controller_observations_tsv": "receipt-replay.v1\n1\tseat-beta\trun-b23-999\trun_started\n2\tseat-beta\trun-b23-999\thalt_requested\treq-1\t1\n3\tseat-beta\trun-b23-999\thalt_acknowledged\treq-1\t1\n4\tseat-beta\trun-b23-999\tsimulated_capture_closed\nend.receipt-replay.v1\n",
+  "claims": {
+    "claimed_executed": false,
+    "claimed_stop_confirmed": true
+  },
+  "expected_observed_steps": []
+}

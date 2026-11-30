@@ -1,0 +1,67 @@
+{
+  "schema": "b23_boundary_bridge_contract_v1",
+  "schema_version": 1,
+  "source_assignment": "7279472922",
+  "pinned_revisions": {
+    "neon_plan_producer_base_sha": "5506e1085a3a82ce987425706dd426858a11c425",
+    "fsol_replay_consumer_sha": "5ea1f26b87f71c3db6e843e03c189668bf5fb913"
+  },
+  "producer": {
+    "crate_path": "workstreams/skills/rust_plan_parity/Cargo.toml",
+    "cli_args": ["--mode", "contract"],
+    "output_schema": "plan_controller_input_v1",
+    "eligible_status": "accepted_simulated",
+    "rejected_status": "rejected",
+    "non_execution_invariants": {
+      "simulated": true,
+      "executed": false,
+      "execution_triggered": false,
+      "live_action_authorized": false
+    }
+  },
+  "consumer": {
+    "crate_path": "workstreams/experience/rust_receipt_replay/Cargo.toml",
+    "cli_args_template": ["--stdin", "<seat_id>", "<run_id>"],
+    "input_header": "receipt-replay.v1",
+    "input_footer": "end.receipt-replay.v1",
+    "output_header": "receipt-view.v1",
+    "refusal_stdout": "Receipt replay unavailable.\n",
+    "refusal_exit_code": 2
+  },
+  "two_step_boundary": {
+    "step_1_eligibility": "Unchanged plan envelope + matching synthetic consent yields controller_eligible=true ONLY; never proves dispatch or emits replay events.",
+    "step_2_observation": "Independently supplied synthetic controller observations (receipt-replay.v1) for the exact same (seat_id, run_id) authorize replay view projection.",
+    "missing_controller_evidence_verdict": "unknown_no_controller_evidence",
+    "fail_closed_statuses": [
+      "refused_wrong_revision",
+      "refused_plan_not_eligible",
+      "refused_seat_run_mismatch",
+      "refused_false_execution_claim",
+      "refused_false_stop_confirmation",
+      "refused_replay_unavailable",
+      "refused_schema_gap"
+    ]
+  },
+  "documented_schema_gaps": [
+    {
+      "gap_id": "GAP-01-SEAT-RUN-IDENTITY",
+      "summary": "plan_controller_input_v1 has no seat_id/run_id; receipt-replay.v1 requires both on every event and CLI call.",
+      "fail_closed_rule": "Require explicit matching (seat_id, run_id) in bridge envelope and observation stream; refuse any mismatch."
+    },
+    {
+      "gap_id": "GAP-02-ELIGIBILITY-NOT-DISPATCH",
+      "summary": "plan_controller_input_v1 proves eligibility only (executed=false); receipt-replay.v1 has no plan_eligible event.",
+      "fail_closed_rule": "Never synthesize run_started/run_completed from controller_eligible=true; missing observations stay unknown."
+    },
+    {
+      "gap_id": "GAP-03-STEP-ALIAS-VOCABULARY",
+      "summary": "Plan steps use planner step_id strings; receipt-replay.v1 simulated_step_observed allows only {alpha,bravo,charlie,delta}.",
+      "fail_closed_rule": "Do not invent policy mapping; reject swapped same-count aliases and unmapped step claims."
+    },
+    {
+      "gap_id": "GAP-04-CONSENT-VS-STOP-CORRELATION",
+      "summary": "Plan binds approved_revision + SHA-256 plan_fingerprint; replay binds halt request_id + optional epoch.",
+      "fail_closed_rule": "Never treat consent approval as Stop confirmation; reject false Stop claims unless replay confirms Stop."
+    }
+  ]
+}
