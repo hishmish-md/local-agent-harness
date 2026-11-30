@@ -119,3 +119,52 @@ fn test_validation_rejects_empty_and_non_iso_task_day() {
     let t1 = st.create_task("Good", "2026-11-30").unwrap();
     assert!(st.override_assignment(&t1, "agent-999").is_err());
 }
+
+#[test]
+fn test_dynamic_local_day_and_cross_day_restart_preserves_task_day_and_assignee() {
+    let live_day = super::clock::system_local_iso_day();
+    assert!(
+        is_valid_iso_day(&live_day),
+        "invalid live day: {}",
+        live_day
+    );
+
+    let profile =
+        std::env::temp_dir().join(format!("planner_cross_day_{}.json", std::process::id()));
+    let _ = std::fs::remove_file(&profile);
+
+    let mut day1 = PlannerState::default();
+    let a1 = day1.create_agent("Ada", "Coder").unwrap();
+    let a2 = day1.create_agent("Lin", "Auditor").unwrap();
+    let t1 = day1.create_task("Review release", "2026-12-01").unwrap();
+    day1.override_assignment(&t1, &a2).unwrap();
+    save_atomic(&profile, &day1).unwrap();
+
+    // Reopen on next calendar day: persisted task_day & assignee must survive unchanged.
+    let day2 = load_or_default(&profile).unwrap();
+    assert_eq!(day2.tasks.len(), 1);
+    assert_eq!(day2.tasks[0].task_day, "2026-12-01");
+    assert_eq!(
+        day2.tasks[0].assigned_agent_id.as_deref(),
+        Some(a2.as_str())
+    );
+    assert!(day2.verify_assignments_exact(&[(t1.clone(), Some(a2))]));
+    assert!(!day2.verify_assignments_exact(&[(t1, Some(a1))]));
+    let _ = std::fs::remove_file(&profile);
+}
+
+#[test]
+fn test_command_ids_cover_create_edit_assign_and_toggle() {
+    let ids = [
+        super::CMD_ADD_AGENT,
+        super::CMD_EDIT_AGENT,
+        super::CMD_TODAY_TASKS,
+        super::CMD_EDIT_TASK,
+        super::CMD_ASSIGN_TASK,
+        super::CMD_TOGGLE_TASK_DONE,
+    ];
+    for (i, &id) in ids.iter().enumerate() {
+        assert!(id >= 5100);
+        assert!(!ids[i + 1..].contains(&id), "duplicate cmd id {}", id);
+    }
+}

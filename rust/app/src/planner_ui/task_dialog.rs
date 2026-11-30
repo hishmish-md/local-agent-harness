@@ -83,3 +83,36 @@ pub unsafe fn show_task_dialog(
         focus_restored: out.focus_restored,
     }
 }
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AssignDialogResult {
+    pub saved: bool,
+    pub task_id: String,
+    pub agent_id: String,
+    pub focus_restored: bool,
+}
+
+/// Opens the modal Win32 Assign/Reassign Task dialog (blank agent_id unassigns) and restores focus.
+///
+/// # Safety
+/// Must be called on the Win32 UI thread with a valid owner `HWND` (or null).
+pub unsafe fn show_assign_dialog(owner: HWND, task: &PlannerTask) -> AssignDialogResult {
+    let current = task.assigned_agent_id.as_deref().unwrap_or("");
+    let out = run_two_field_dialog(
+        owner,
+        &TwoFieldSpec {
+            class_name: "CrewPlannerAssignDlg",
+            title: "Assign / Reassign task",
+            label1: "Task ID",
+            init1: &task.id,
+            label2: "Assignee agent ID (blank = unassign)",
+            init2: current,
+        },
+    );
+    AssignDialogResult {
+        saved: out.saved,
+        task_id: out.val1,
+        agent_id: out.val2,
+        focus_restored: out.focus_restored,
+    }
+}

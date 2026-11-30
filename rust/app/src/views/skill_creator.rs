@@ -4,8 +4,9 @@ use super::{
         sample_skills, validate_declarative_skill, SkillRecord, SkillValidation,
         ALLOWED_SKILL_ACTIONS,
     },
-    edit_line, edit_multi, get_check, get_combo_sel, get_text, lbl, set_check, set_combo_sel,
-    set_enabled, set_multi_text, set_text,
+    edit_line, edit_multi, get_check, get_combo_sel, get_text, lbl, render as render_view,
+    set_check, set_combo_sel, set_enabled, set_multi_text, set_text,
+    skills::skills_ui::{keyboard, validation},
     state::{
         data_dir, load_prefs_into_state, save_prefs, AppState, SkillCreatorForm, WorkbenchPrefs,
         STATE,
@@ -418,6 +419,15 @@ pub unsafe fn render(hwnd: HWND) {
         ID_CHK_EXCL_PW,
         f.exclude_passwords,
     );
+    btn(
+        hwnd,
+        "Back to Skills",
+        545,
+        284,
+        125,
+        22,
+        keyboard::ID_CREATOR_RETURN_BTN,
+    );
 
     btn(hwnd, "Validate", 195, 312, 85, 25, ID_VALIDATE_BTN);
     btn(hwnd, "Save Draft", 286, 312, 95, 25, ID_SAVE_BTN);
@@ -440,12 +450,42 @@ pub unsafe fn render(hwnd: HWND) {
 
 pub unsafe fn command(hwnd: HWND, id: usize) -> bool {
     match id {
-        ID_VALIDATE_BTN | ID_ACTION | ID_CHK_CONFIRM | ID_CHK_EXCL_PW => {
+        id if validation::is_editable_field_id(id) => {
+            if windows_sys::Win32::UI::WindowsAndMessaging::GetDlgItem(hwnd, ID_OUTPUT as i32)
+                .is_null()
+            {
+                return true;
+            }
             let mut form = read_form(hwnd);
             let (_, _, out) = format_validation_output(&form, None);
             form.output_text = out.clone();
             STATE.with(|s| s.borrow_mut().skill_form = form);
             set_multi_text(hwnd, ID_OUTPUT, &out);
+            true
+        }
+        keyboard::ID_CREATOR_RETURN_BTN => {
+            keyboard::mark_return_to_skills();
+            render_view(hwnd, 3);
+            true
+        }
+        ID_VALIDATE_BTN | ID_ACTION | ID_CHK_CONFIRM | ID_CHK_EXCL_PW => {
+            let mut form = read_form(hwnd);
+            let res = validation::validate_form_canonical(&form);
+            let out = validation::format_validation_display(
+                res.valid,
+                &res.errors,
+                &res.warnings,
+                &res.normalized,
+                None,
+            );
+            form.output_text = out.clone();
+            STATE.with(|s| s.borrow_mut().skill_form = form);
+            set_multi_text(hwnd, ID_OUTPUT, &out);
+            if id == ID_VALIDATE_BTN && !res.valid {
+                if let Some(target) = keyboard::first_invalid_control_id(&res.errors) {
+                    keyboard::focus_control(hwnd, target);
+                }
+            }
             true
         }
         ID_SAVE_BTN => {
