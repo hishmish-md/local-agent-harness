@@ -1,0 +1,290 @@
+{
+  "schema": "neon_b23_handoff_bundle_v1",
+  "schema_version": 1,
+  "source_assignment": "7262769480",
+  "shared_ids": {
+    "seat_id": "seat-alpha",
+    "run_id": "run-b23-001"
+  },
+  "limits": {
+    "offline_synthetic_only": true,
+    "deterministic_lf_json": true,
+    "no_fsol_schema_edits": true,
+    "unsupported_cases": [
+      "live_execution",
+      "host_filesystem_targets",
+      "model_calls",
+      "duplicate_json_keys"
+    ]
+  },
+  "cases": [
+    {
+      "case_id": "valid_plan_approved",
+      "seat_id": "seat-alpha",
+      "run_id": "run-b23-001",
+      "input": {
+        "envelope": {
+          "schema": "dryrun_plan_envelope_v1",
+          "schema_version": 1,
+          "planner_schema": "offline_dryrun_plan_v1",
+          "alias": "valid",
+          "status": "ok",
+          "exit_code": 0,
+          "simulated": true,
+          "executed": false,
+          "execution_mode": "simulated_not_executed",
+          "skill_id": "fixture-skill-alpha",
+          "reason": "none",
+          "steps": [
+            {
+              "order": 1,
+              "step_id": "step-inspect",
+              "kind": "inspect_manifest",
+              "target": "fixture://skill/manifest",
+              "mode": "read_only"
+            },
+            {
+              "order": 2,
+              "step_id": "step-validate",
+              "kind": "validate_schema",
+              "target": "fixture://skill/schema",
+              "mode": "read_only"
+            },
+            {
+              "order": 3,
+              "step_id": "step-preview",
+              "kind": "preview_output",
+              "target": "fixture://skill/preview",
+              "mode": "read_only"
+            }
+          ]
+        },
+        "consent": {
+          "consent_schema": "synthetic_plan_consent_v1",
+          "approved_fingerprint": "859b59079366615f6c2a66669403952ad820242bdeec78773e0a7563e6dacb1b",
+          "approved_revision": 1,
+          "scope": "simulated_dryrun_only",
+          "live_actions_allowed": false
+        },
+        "current_revision": 1
+      },
+      "expected_preview_exit": 0,
+      "expected_preview_text": "Plan Preview Card (plan_preview_card_v1)\nStatus: Preview ready (simulated only, not executed)\nExecution: Not triggered (live actions not authorized)\nRecommendation: Review simulated read-only steps before any separate approval\nSkill: fixture-skill-alpha\nAlias: valid\nStep Count: 3\nSteps:\n  1. step-inspect | inspect_manifest | fixture://skill/manifest [read_only]\n  2. step-validate | validate_schema | fixture://skill/schema [read_only]\n  3. step-preview | preview_output | fixture://skill/preview [read_only]",
+      "expected_contract_exit": 0,
+      "expected_contract": {
+        "schema": "plan_controller_input_v1",
+        "schema_version": 1,
+        "status": "accepted_simulated",
+        "exit_code": 0,
+        "controller_eligible": true,
+        "simulated": true,
+        "executed": false,
+        "execution_triggered": false,
+        "live_action_authorized": false,
+        "advisory": "simulated_dryrun_input_only",
+        "alias": "valid",
+        "skill_id": "fixture-skill-alpha",
+        "approved_revision": 1,
+        "plan_fingerprint": "859b59079366615f6c2a66669403952ad820242bdeec78773e0a7563e6dacb1b",
+        "reason": "none",
+        "steps": [
+          {
+            "order": 1,
+            "step_id": "step-inspect",
+            "kind": "inspect_manifest",
+            "target": "fixture://skill/manifest",
+            "mode": "read_only"
+          },
+          {
+            "order": 2,
+            "step_id": "step-validate",
+            "kind": "validate_schema",
+            "target": "fixture://skill/schema",
+            "mode": "read_only"
+          },
+          {
+            "order": 3,
+            "step_id": "step-preview",
+            "kind": "preview_output",
+            "target": "fixture://skill/preview",
+            "mode": "read_only"
+          }
+        ]
+      },
+      "downstream_event": {
+        "event_schema": "astra_plan_boundary_handoff_v1",
+        "seat_id": "seat-alpha",
+        "run_id": "run-b23-001",
+        "boundary_status": "accepted_simulated",
+        "controller_eligible": true,
+        "reason_code": "none",
+        "approved_revision": 1,
+        "plan_fingerprint": "859b59079366615f6c2a66669403952ad820242bdeec78773e0a7563e6dacb1b",
+        "admitted_step_aliases": [
+          "step-inspect",
+          "step-validate",
+          "step-preview"
+        ],
+        "admitted_step_count": 3,
+        "simulated": true,
+        "executed": false,
+        "execution_triggered": false,
+        "live_action_authorized": false
+      }
+    },
+    {
+      "case_id": "changed_plan_same_count",
+      "seat_id": "seat-alpha",
+      "run_id": "run-b23-001",
+      "input": {
+        "envelope": {
+          "schema": "dryrun_plan_envelope_v1",
+          "schema_version": 1,
+          "planner_schema": "offline_dryrun_plan_v1",
+          "alias": "valid",
+          "status": "ok",
+          "exit_code": 0,
+          "simulated": true,
+          "executed": false,
+          "execution_mode": "simulated_not_executed",
+          "skill_id": "fixture-skill-alpha",
+          "reason": "none",
+          "steps": [
+            {
+              "order": 1,
+              "step_id": "step-inspect",
+              "kind": "inspect_manifest",
+              "target": "fixture://skill/manifest",
+              "mode": "read_only"
+            },
+            {
+              "order": 2,
+              "step_id": "step-validate",
+              "kind": "validate_schema",
+              "target": "fixture://skill/schema",
+              "mode": "read_only"
+            },
+            {
+              "order": 3,
+              "step_id": "step-preview-changed",
+              "kind": "preview_output",
+              "target": "fixture://skill/preview",
+              "mode": "read_only"
+            }
+          ]
+        },
+        "consent": {
+          "consent_schema": "synthetic_plan_consent_v1",
+          "approved_fingerprint": "859b59079366615f6c2a66669403952ad820242bdeec78773e0a7563e6dacb1b",
+          "approved_revision": 1,
+          "scope": "simulated_dryrun_only",
+          "live_actions_allowed": false
+        },
+        "current_revision": 1
+      },
+      "expected_preview_exit": 2,
+      "expected_preview_text": "Plan Preview Card (plan_preview_card_v1)\nStatus: Preview unavailable (refused)\nExecution: Not triggered (live actions not authorized)\nRecommendation: Do not proceed; inspect refusal reason code\nReason: plan_order_or_content_mismatch\nStep Count: 0",
+      "expected_contract_exit": 2,
+      "expected_contract": {
+        "schema": "plan_controller_input_v1",
+        "schema_version": 1,
+        "status": "rejected",
+        "exit_code": 2,
+        "controller_eligible": false,
+        "simulated": true,
+        "executed": false,
+        "execution_triggered": false,
+        "live_action_authorized": false,
+        "advisory": "do_not_dispatch",
+        "alias": "valid",
+        "skill_id": null,
+        "approved_revision": null,
+        "plan_fingerprint": null,
+        "reason": "plan_order_or_content_mismatch",
+        "steps": []
+      },
+      "downstream_event": {
+        "event_schema": "astra_plan_boundary_handoff_v1",
+        "seat_id": "seat-alpha",
+        "run_id": "run-b23-001",
+        "boundary_status": "rejected",
+        "controller_eligible": false,
+        "reason_code": "plan_order_or_content_mismatch",
+        "approved_revision": null,
+        "plan_fingerprint": null,
+        "admitted_step_aliases": [],
+        "admitted_step_count": 0,
+        "simulated": true,
+        "executed": false,
+        "execution_triggered": false,
+        "live_action_authorized": false
+      }
+    },
+    {
+      "case_id": "refused_zero_steps",
+      "seat_id": "seat-alpha",
+      "run_id": "run-b23-001",
+      "input": {
+        "envelope": {
+          "schema": "dryrun_plan_envelope_v1",
+          "schema_version": 1,
+          "planner_schema": "offline_dryrun_plan_v1",
+          "alias": "refused_unknown_target",
+          "status": "refused",
+          "exit_code": 2,
+          "simulated": true,
+          "executed": false,
+          "execution_mode": "simulated_not_executed",
+          "skill_id": null,
+          "reason": "unknown_target",
+          "steps": []
+        },
+        "consent": {
+          "consent_schema": "synthetic_plan_consent_v1",
+          "approved_fingerprint": "859b59079366615f6c2a66669403952ad820242bdeec78773e0a7563e6dacb1b",
+          "approved_revision": 1,
+          "scope": "simulated_dryrun_only",
+          "live_actions_allowed": false
+        },
+        "current_revision": 1
+      },
+      "expected_preview_exit": 2,
+      "expected_preview_text": "Plan Preview Card (plan_preview_card_v1)\nStatus: Preview unavailable (refused)\nExecution: Not triggered (live actions not authorized)\nRecommendation: Do not proceed; inspect refusal reason code\nReason: envelope_refused\nStep Count: 0",
+      "expected_contract_exit": 2,
+      "expected_contract": {
+        "schema": "plan_controller_input_v1",
+        "schema_version": 1,
+        "status": "rejected",
+        "exit_code": 2,
+        "controller_eligible": false,
+        "simulated": true,
+        "executed": false,
+        "execution_triggered": false,
+        "live_action_authorized": false,
+        "advisory": "do_not_dispatch",
+        "alias": "refused_unknown_target",
+        "skill_id": null,
+        "approved_revision": null,
+        "plan_fingerprint": null,
+        "reason": "envelope_refused",
+        "steps": []
+      },
+      "downstream_event": {
+        "event_schema": "astra_plan_boundary_handoff_v1",
+        "seat_id": "seat-alpha",
+        "run_id": "run-b23-001",
+        "boundary_status": "rejected",
+        "controller_eligible": false,
+        "reason_code": "envelope_refused",
+        "approved_revision": null,
+        "plan_fingerprint": null,
+        "admitted_step_aliases": [],
+        "admitted_step_count": 0,
+        "simulated": true,
+        "executed": false,
+        "execution_triggered": false,
+        "live_action_authorized": false
+      }
+    }
+  ]
+}
