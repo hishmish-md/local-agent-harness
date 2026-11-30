@@ -20,7 +20,7 @@ pub(super) unsafe fn arrange_home(parent: HWND, layout: &Layout, controls: &[Vie
     let title_h = crate::home_surface::greeting_height(parent, inner);
     let name_y = top + inset + title_h + 12;
     let editing = GetWindowLongW(GetDlgItem(parent, 419), GWL_STYLE) as u32 & WS_VISIBLE != 0;
-    let receipt_y = name_y + if editing { 128 } else { 56 };
+    let receipt_y = name_y + if editing { 160 } else { 56 };
     let chat_y = receipt_y + 92;
     let cols = ((w + 14) / (240 + 14)).clamp(1, 4);
     let narrow = w < 780;
@@ -57,12 +57,18 @@ pub(super) unsafe fn arrange_home(parent: HWND, layout: &Layout, controls: &[Vie
         let cw = w - 38;
         let rect = match c.id {
             400 => r(ix, top + inset, inner, title_h),
-            418 => r(ix, name_y, 82, 32),
-            402 => r(ix + 88, name_y, 132, 32),
-            428 => r(ix, name_y + 42, 180, 19),
-            419 => r(ix, name_y + 64, inner.min(260) - 110, 32),
-            420 => r(ix + inner.min(260) - 104, name_y + 64, 60, 32),
-            421 => r(ix + inner.min(260) - 38, name_y + 64, 64, 32),
+            418 => r(ix + 12, name_y + 6, 89, 34),
+            402 => r(ix + 107, name_y + 6, 125, 34),
+            428 => r(ix, name_y + 66, 158, 18),
+            419 => r(ix, name_y + 90, (inner - 144).clamp(40, 158), 38),
+            420 | 421 => {
+                let actions_x = ix + (inner - 144).clamp(40, 158) + 8;
+                if c.id == 420 {
+                    r(actions_x, name_y + 80, 57, 34)
+                } else {
+                    r(actions_x + 68, name_y + 80, 69, 34)
+                }
+            }
             422 => r(ix, receipt_y, 170, 32),
             424 => r(ix + 178, receipt_y + 6, inner - 178, 38),
             401 => r(ix, receipt_y + 49, inner, 32),

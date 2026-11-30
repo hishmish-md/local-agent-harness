@@ -86,7 +86,15 @@ def exercise(exe, evidence, name):
         hwnd = app.start()
         win32gui.MoveWindow(hwnd, 0, 0, 1456, 1039, True)
         time.sleep(.15)
+        assert win32gui.GetClientRect(hwnd)[2:] == (1440, 1000)
+        assert user32.GetDpiForWindow(ctypes.c_void_p(hwnd)) == 96
         snap('wide')
+        # The canonical default Home paints the populated name form below the
+        # greeting, despite the form's hidden attribute (author display:flex).
+        assert all(control(i).visible for i in (428, 419, 420, 421)), 'default name form missing'
+        assert text(419) and text(419) in text(400)
+        assert control(419).rect[1] > control(428).rect[1] > control(418).rect[3]
+        assert control(422).rect[1] > control(419).rect[3]
         ids = [425, 412, 413, 415, 416, 414]
         titles = ['Simulated Crew Runs', 'First-Run Readiness', 'Models & Manifest Pin', 'Browser & Isolation', 'Portable Pack & Diagnostics', 'Skills & Skill Creator']
         for id, title in zip(ids, titles):

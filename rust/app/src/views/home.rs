@@ -150,7 +150,8 @@ pub unsafe fn render(hwnd: HWND) {
     button(ID_EDIT_NAME, "Edit name");
     button(ID_REFRESH_GREETING, "Shuffle greeting");
     label(428, "Display name");
-    edit_line(hwnd, "", 195, 150, 200, 28, ID_NAME_INPUT);
+    let name = STATE.with(|s| s.borrow().prefs.display_name.clone());
+    edit_line(hwnd, &name, 195, 150, 200, 28, ID_NAME_INPUT);
     button(ID_SAVE_NAME, "Save");
     button(ID_CANCEL_NAME, "Cancel");
     button(ID_SAMPLE_RECEIPT, "View sample Stop receipt");
@@ -158,8 +159,8 @@ pub unsafe fn render(hwnd: HWND) {
         ID_HOME_SUMMARY,
         "Read-only offline example, not this session.",
     );
+    // The canonical landing page paints the populated name form by default.
     label(ID_SUBTITLE, subtitle);
-    show_name_editor(hwnd, false);
     label(426, "Agent");
     let names: Vec<_> = AGENTS.iter().map(|a| a.name).collect();
     combo(hwnd, 195, 150, 120, 140, ID_AGENT_COMBO, &names, agent_idx);
