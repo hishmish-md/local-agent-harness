@@ -10,3 +10,6 @@ pw_roster={path="../parallel_wave/roster"}
 serde_json="1"
 sha2="=0.10.9"
 windows-sys={version="=0.61.2",features=["Win32_Foundation","Win32_UI_WindowsAndMessaging","Win32_UI_Controls","Win32_UI_Accessibility","Win32_Graphics_Gdi","Win32_System_LibraryLoader"]}
+
+[build-dependencies]
+embed-manifest = "=1.5.1"
