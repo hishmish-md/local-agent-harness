@@ -8,6 +8,8 @@ import sys
 import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'native_acceptance'))
+sys.path.insert(0, str(Path(__file__).resolve().parent / 'app/src/receipt_view'))
+from qa_readback import read_and_close  # pyright: ignore[reportMissingImports]
 from win32_driver import CrewNativeApp
 from win32_driver import user32
 
@@ -132,7 +134,7 @@ def main():
             assert receipt['dispatches'] == (['first', 'second'] if args.advance else ['first']), receipt
             assert receipt['completed'] is None and receipt['status'] == ('dispatched' if args.advance else 'stop_confirmed' if args.contact else 'stop_requested')
             app.click_button(203)
-            rendered = ' '.join(app.static_texts())
+            rendered = read_and_close(app.proc.pid)
             expected = ('First and second steps were dispatched in order' if args.advance else
                         '2. Stop confirmed. Only the first step was dispatched.' if args.contact else
                         'Stop requested; not confirmed. Only the first step was dispatched.')
@@ -145,7 +147,7 @@ def main():
                 path = ctypes.create_unicode_buffer(str(receipt_path))
                 user32.SendMessageW(control.hwnd, 0x000C, 0, ctypes.addressof(path))  # WM_SETTEXT
                 fresh.click_button(203)
-                assert expected in ' '.join(fresh.static_texts())
+                assert expected in read_and_close(fresh.proc.pid)
                 fresh.click_button(201)
                 assert not list(fresh.session_dir.rglob('run-*.json'))
             finally:

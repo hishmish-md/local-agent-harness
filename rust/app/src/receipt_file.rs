@@ -5,6 +5,9 @@ use std::io::{self, Read, Write};
 use std::path::{Component, Path, Prefix};
 
 use pw_receipt::parse_and_project_receipt;
+use sha2::{Digest, Sha256};
+
+pub(crate) type ReceiptDigest = [u8; 32];
 
 /// Hard I/O read cap (64 KiB) to bound memory and TOCTOU file growth.
 const MAX_BYTES: usize = 64 * 1024;
@@ -97,8 +100,8 @@ fn is_symlink_or_reparse(meta: &fs::Metadata) -> bool {
 }
 
 /// Reads a bounded local regular JSON receipt file, validates it with `pw_receipt`,
-/// and returns the canonical user-facing summary string.
-pub(crate) fn read(path: &Path) -> Result<String, ()> {
+/// and returns its canonical summary and the digest of those same bytes.
+pub(crate) fn read_evidence(path: &Path) -> Result<(String, ReceiptDigest), ()> {
     if !validate_local_path(path) {
         return Err(());
     }
@@ -124,12 +127,17 @@ pub(crate) fn read(path: &Path) -> Result<String, ()> {
 
     let text = std::str::from_utf8(&buf).map_err(|_| ())?;
     let projection = parse_and_project_receipt(text).map_err(|_| ())?;
-    Ok(projection.summary)
+    Ok((projection.summary, Sha256::digest(&buf).into()))
+}
+
+#[cfg(test)]
+fn read(path: &Path) -> Result<String, ()> {
+    read_evidence(path).map(|(summary, _)| summary)
 }
 
 /// Saves `data` as pretty-printed JSON with a trailing newline to a new local file.
 /// Never overwrites existing files and refuses unsafe/device/UNC/symlink paths.
-pub(crate) fn save_new(path: &Path, data: &serde_json::Value) -> io::Result<()> {
+pub(crate) fn save_new(path: &Path, data: &serde_json::Value) -> io::Result<ReceiptDigest> {
     if !validate_local_path(path) {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
@@ -153,7 +161,7 @@ pub(crate) fn save_new(path: &Path, data: &serde_json::Value) -> io::Result<()> 
     let mut file = OpenOptions::new().write(true).create_new(true).open(path)?;
     file.write_all(&bytes)?;
     file.sync_all()?;
-    Ok(())
+    Ok(Sha256::digest(&bytes).into())
 }
 
 #[cfg(test)]

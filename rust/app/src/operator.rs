@@ -1,7 +1,10 @@
 use super::{w, BODY};
+#[cfg(test)]
+#[path = "receipt_view/qa_seed.rs"]
+mod receipt_qa;
 use crate::{
     flow::{base_receipt, contact_receipt, Flow, PlanBinding},
-    qat, receipt_file, trace,
+    qat, receipt_file, receipt_view, trace,
 };
 use pw_lifecycle::{
     native_stop::{AckOutcome, StopAck, StopError, StopRequestToken, StopSnapshot},
@@ -21,7 +24,7 @@ struct Operator {
     flow: Flow,
     generation: usize,
     presented: Option<PlanBinding>,
-    last_receipt: Option<PathBuf>,
+    last_receipt: Option<receipt_view::Saved>,
     preloss_ack: Option<StopAck>,
     rejected_preloss: Option<StopSnapshot>,
     status: String,
@@ -292,7 +295,8 @@ fn status(text: &str) {
 }
 
 fn store(receipt: serde_json::Value, summary: &str) {
-    let save = || -> io::Result<PathBuf> {
+    let run_id = with_operator(|op| op.flow.snapshot().map(|snapshot| snapshot.run_id));
+    let save = || -> io::Result<receipt_view::Saved> {
         let base = PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or(io::ErrorKind::NotFound)?);
         if !qat::local_disk(&base) {
             return Err(io::ErrorKind::InvalidInput.into());
@@ -304,13 +308,17 @@ fn store(receipt: serde_json::Value, summary: &str) {
             .unwrap_or_default()
             .as_nanos();
         let path = dir.join(format!("run-{}-{stamp}.json", std::process::id()));
-        receipt_file::save_new(&path, &receipt)?;
-        Ok(path)
+        let digest = receipt_file::save_new(&path, &receipt)?;
+        Ok(receipt_view::Saved {
+            path,
+            digest,
+            run_id,
+        })
     };
     with_operator(|op| op.last_receipt = None);
     match save() {
-        Ok(path) => {
-            with_operator(|op| op.last_receipt = Some(path));
+        Ok(saved) => {
+            with_operator(|op| op.last_receipt = Some(saved));
             trace::event("receipt_saved");
             status(summary);
         }
@@ -348,21 +356,31 @@ pub fn act(hwnd: HWND, id: usize) {
                 status("Plan discarded. Nothing dispatched.");
             }
         }
-        203 => {
-            discard_presented();
-            // SAFETY: hwnd is the live parent and ID 205 is its receipt path edit control.
+        receipt_view::SAVED_BUTTON => {
+            // Snapshot provenance before opening the dialog; never mutate operator state on read.
             let input = unsafe { crate::views::get_text(hwnd, RECEIPT_INPUT) };
-            let display = |path: &Path| {
-                receipt_file::read(path)
-                    .unwrap_or_else(|_| "Unsupported receipt. No result shown.".into())
-            };
-            let msg = if input.trim().is_empty() {
-                with_operator(|op| op.last_receipt.as_deref().map(display))
-                    .unwrap_or_else(|| "No saved receipt from this session. Enter an absolute local receipt path to reopen one.".into())
+            let entered = (!input.trim().is_empty()).then(|| Path::new(input.trim()));
+            let (seat, saved, foreign) = CREW.with(|cell| {
+                let crew = cell.borrow();
+                let seat = crew.selected;
+                let saved = crew.seats[seat].last_receipt.clone();
+                let foreign = entered.is_some_and(|path| {
+                    crew.seats.iter().enumerate().any(|(i, op)| {
+                        i != seat && op.last_receipt.as_ref().is_some_and(|r| r.path == path)
+                    })
+                });
+                (seat, saved, foreign)
+            });
+            let path = if foreign {
+                None
             } else {
-                display(Path::new(input.trim()))
+                entered.or_else(|| saved.as_ref().map(|r| r.path.as_path()))
             };
-            status(&msg);
+            let origin = saved
+                .as_ref()
+                .filter(|r| path == Some(r.path.as_path()))
+                .map(|r| (seat, r));
+            unsafe { receipt_view::show_saved(hwnd, path, origin) };
         }
         204 => {
             let receipt = with_operator(|op| {
