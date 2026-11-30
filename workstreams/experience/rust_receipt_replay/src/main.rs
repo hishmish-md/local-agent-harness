@@ -21,16 +21,21 @@ fn inspect() -> Result<String, Refused> {
     let [mode, seat, run] = args.as_slice() else {
         return Err(Refused);
     };
-    if mode != "--stdin" {
-        return Err(Refused);
-    }
     let scope = Scope {
         seat: seat.to_str().ok_or(Refused)?,
         run: run.to_str().ok_or(Refused)?,
     };
-    let bytes = read_bounded(io::stdin().lock())?;
-    let events = parse(&bytes)?;
-    Ok(render(&replay(scope, &events)?))
+    if mode == "--demo" {
+        return view(scope, include_bytes!("../fixtures/four_seat.v1.tsv"));
+    }
+    if mode != "--stdin" {
+        return Err(Refused);
+    }
+    view(scope, &read_bounded(io::stdin().lock())?)
+}
+
+fn view(scope: Scope<'_>, bytes: &[u8]) -> Result<String, Refused> {
+    Ok(render(&replay(scope, &parse(bytes)?)?))
 }
 
 fn main() -> ExitCode {

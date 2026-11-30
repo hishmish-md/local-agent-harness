@@ -1,0 +1,28 @@
+receipt-replay.v1
+1	seat-a	run-shared	run_started
+2	seat-b	run-shared	run_started
+3	seat-c	run-c	run_started
+4	seat-d	run-d	run_started
+5	seat-a	run-shared	step_count_reported	0	-
+6	seat-b	run-shared	step_count_reported	3	1
+7	seat-c	run-c	halt_acknowledged	stop	2
+8	seat-d	run-d	step_count_reported	-	0
+9	seat-a	run-shared	halt_requested	stop	1
+10	seat-b	run-shared	halt_requested	stop	1
+11	seat-c	run-c	halt_requested	stop	2
+12	seat-a	unrelated-run	contact_lost
+13	seat-b	run-shared	halt_acknowledged	stop	1
+14	seat-d	run-d	run_completed
+15	seat-a	run-shared	halt_acknowledged	stop	1
+15	seat-a	run-shared	contact_lost
+16	seat-a	run-shared	reconnected
+17	seat-b	run-shared	contact_lost
+18	seat-c	run-c	halt_acknowledged	stop	1
+19	seat-c	run-c	halt_acknowledged	older	2
+20	seat-c	run-c	simulated_step_observed	alpha
+21	seat-a	run-shared	halt_acknowledged	stop	1
+22	seat-b	run-shared	halt_acknowledged	stop	1
+23	seat-c	run-c	simulated_step_observed	bravo
+24	seat-b	run-shared	simulated_capture_closed
+25	seat-c	run-c	simulated_capture_closed
+end.receipt-replay.v1

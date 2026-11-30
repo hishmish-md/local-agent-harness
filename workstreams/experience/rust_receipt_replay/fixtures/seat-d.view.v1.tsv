@@ -1,0 +1,10 @@
+receipt-view.v1
+frame	4	running	not_requested	false	false	false	-	-	-
+frame	8	running	not_requested	false	false	false	0	-	-
+frame	14	completed	not_requested	false	false	false	0	-	-
+capture	open
+steps
+label	Run completed
+label	Last reported completed steps: 0
+label	No in-flight count reported.
+label	Later simulated steps not established.

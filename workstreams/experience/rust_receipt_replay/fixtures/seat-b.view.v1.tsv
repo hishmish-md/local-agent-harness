@@ -1,0 +1,16 @@
+receipt-view.v1
+frame	2	running	not_requested	false	false	false	-	-	-
+frame	6	running	not_requested	false	false	false	1	3	-
+frame	10	halt_requested	unconfirmed	false	false	false	1	3	-
+frame	13	halt_confirmed	confirmed	false	false	true	1	3	-
+frame	17	halt_confirmed	confirmed	true	true	true	1	3	-
+frame	22	halt_confirmed	confirmed	true	true	true	1	3	-
+frame	24	halt_confirmed	confirmed	true	true	true	1	3	0
+capture	closed
+steps
+label	Stop acknowledged
+label	Contact lost. Current activity is unknown.
+label	Outcome of any already-started step is unknown.
+label	Last reported completed steps: 1
+label	Last reported in flight: 3
+label	No later simulated step in this closed capture.

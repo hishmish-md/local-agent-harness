@@ -1,0 +1,16 @@
+receipt-view.v1
+frame	3	running	not_requested	false	false	false	-	-	-
+frame	7	running	not_requested	false	false	false	-	-	-
+frame	11	halt_requested	unconfirmed	false	false	false	-	-	-
+frame	18	halt_requested	unconfirmed	false	false	false	-	-	-
+frame	19	halt_requested	unconfirmed	false	false	false	-	-	-
+frame	20	halt_requested	unconfirmed	false	false	false	-	-	1
+frame	23	halt_requested	unconfirmed	false	false	false	-	-	2
+frame	25	halt_requested	unconfirmed	false	false	false	-	-	2
+capture	closed
+steps	alpha	bravo
+label	Stop requested
+label	Stop not confirmed.
+label	No completed-step count reported.
+label	No in-flight count reported.
+label	Later simulated steps observed: 2
