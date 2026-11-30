@@ -1,3 +1,5 @@
+pub(super) mod tab_exit;
+
 use super::{
     btn, combo,
     data::{build_offline_chat_reply, pick_greeting, sanitize_display_name, AGENTS},
@@ -158,12 +160,21 @@ pub unsafe fn render(hwnd: HWND) {
     combo(hwnd, 195, 150, 120, 140, ID_AGENT_COMBO, &names, agent_idx);
     label(ID_CHAT_BOUNDARY, "Simulated offline");
     button(ID_CLEAR_BTN, "Clear chat");
-    edit_multi(hwnd, &log_text, 195, 150, 300, 50, ID_CHAT_LOG, true);
+    tab_exit::install(edit_multi(
+        hwnd,
+        &log_text,
+        195,
+        150,
+        300,
+        50,
+        ID_CHAT_LOG,
+        true,
+    ));
     for (i, starter) in starters.iter().enumerate() {
         button(ID_CHIP_1 + i, starter);
     }
     label(427, "Ask the offline simulated agent…");
-    super::create_ctrl(
+    let prompt = super::create_ctrl(
         hwnd,
         "EDIT",
         "",
@@ -175,6 +186,7 @@ pub unsafe fn render(hwnd: HWND) {
         44,
         ID_PROMPT_INPUT,
     );
+    tab_exit::install(prompt);
     button(ID_SEND_BTN, "Send offline");
     for card in CARDS {
         button(

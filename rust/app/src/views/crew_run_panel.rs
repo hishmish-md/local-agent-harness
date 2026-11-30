@@ -143,9 +143,9 @@ pub(super) unsafe fn render(hwnd: HWND) {
     }
     btn(hwnd, "Start demo run", 195, 150, 100, 28, PRIMARY);
     btn(hwnd, "Simulate contact loss", 195, 150, 100, 28, LOSS);
-    edit_multi(hwnd, "", 195, 150, 100, 60, ACTIVITY, true);
+    super::home::tab_exit::install(edit_multi(hwnd, "", 195, 150, 100, 60, ACTIVITY, true));
     lbl(hwnd, "Event log", 195, 150, 100, 20, LOG_TITLE);
-    edit_multi(hwnd, "", 195, 150, 100, 60, LOG, true);
+    super::home::tab_exit::install(edit_multi(hwnd, "", 195, 150, 100, 60, LOG, true));
     lbl(
         hwnd,
         "Simulated run evidence",
@@ -155,7 +155,7 @@ pub(super) unsafe fn render(hwnd: HWND) {
         20,
         EVIDENCE_TITLE,
     );
-    edit_multi(hwnd, "", 195, 150, 100, 60, EVIDENCE, true);
+    super::home::tab_exit::install(edit_multi(hwnd, "", 195, 150, 100, 60, EVIDENCE, true));
 
     // Existing controller QA path, visibly separate from the timed demo.
     lbl(
