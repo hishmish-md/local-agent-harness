@@ -1,0 +1,589 @@
+use super::{
+    btn, combo,
+    data::{normalize_agent, sanitize_display_name, AGENTS, REMAINING_GAPS},
+    edit_line, edit_multi, get_combo_sel, get_text, lbl, set_combo_sel, set_enabled,
+    set_multi_text, set_text,
+    state::{reset_all_prefs, save_prefs, AppState, STATE},
+};
+use std::cell::Cell;
+use windows_sys::Win32::Foundation::HWND;
+
+const ID_LBL_NAME: usize = 750;
+const ID_NAME_EDIT: usize = 751;
+const ID_SAVE_NAME_BTN: usize = 752;
+const ID_LBL_AGENT: usize = 753;
+const ID_AGENT_COMBO: usize = 754;
+const ID_LBL_BACKDROP: usize = 755;
+const ID_BACKDROP_COMBO: usize = 756;
+const ID_LBL_TINT: usize = 757;
+const ID_TINT_COMBO: usize = 758;
+const ID_CLEAR_CHAT_BTN: usize = 759;
+const ID_CLEAR_DRAFTS_BTN: usize = 760;
+const ID_RESET_ALL_BTN: usize = 761;
+const ID_OBSERVER_BTN: usize = 762;
+const ID_PIPE_BTN: usize = 763;
+const ID_STATUS_EDIT: usize = 764;
+const ID_RESET_TINT_BTN: usize = 765;
+const ID_CONFIRM_ACTION_BTN: usize = 766;
+const ID_CANCEL_ACTION_BTN: usize = 767;
+
+const BACKDROPS: [&str; 3] = ["standard", "subtle", "minimal"];
+const TINTS: [&str; 6] = ["violet", "cobalt", "mint", "slate", "sunset", "rose"];
+
+pub(crate) fn may_change_tint(id: usize) -> bool {
+    matches!(
+        id,
+        ID_TINT_COMBO | ID_RESET_TINT_BTN | ID_CONFIRM_ACTION_BTN
+    )
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum PendingAction {
+    None,
+    ClearChat,
+    ClearDrafts,
+    ResetAll,
+}
+
+thread_local! {
+    static PENDING_ACTION: Cell<PendingAction> = const { Cell::new(PendingAction::None) };
+}
+
+fn format_settings_status(
+    status_msg: &str,
+    name: &str,
+    agent: &str,
+    backdrop: &str,
+    tint: &str,
+) -> String {
+    let mut lines = Vec::new();
+    lines.push(format!("Status: {}", status_msg));
+    lines.push(format!(
+        "Configured Prefs (persisted): displayName=\"{}\" | defaultAgent={} | backdrop={} | tint={}",
+        name, agent, backdrop, tint
+    ));
+    lines.push(
+        "Rendering Note: tint applies to the native rail unless Windows high contrast is enabled. Backdrop is saved but not rendered."
+            .into(),
+    );
+    lines.push("\nActive Offline Guardrails:".into());
+    lines.push("  - Zero network calls (offline native workbench)".into());
+    lines.push(
+        "  - No live model weights loaded (DEFAULT_RELEASE_CONFIG.manifest_sha256 = None)".into(),
+    );
+    lines.push("  - Password & secret fields excluded from declarative skill drafts".into());
+    lines.push("\nRemaining Unbuilt Workstream Gaps:".into());
+    for g in &REMAINING_GAPS {
+        lines.push(format!("  - {} [{}]: {}", g.title, g.status, g.detail));
+    }
+    lines.join("\n")
+}
+
+fn apply_display_name(st: &mut AppState, raw: &str) -> String {
+    let clean = sanitize_display_name(raw);
+    st.prefs.display_name = clean.clone();
+    st.settings_status = format!("Display name updated to \"{}\".", clean);
+    clean
+}
+
+fn apply_default_agent(st: &mut AppState, sel: usize) -> bool {
+    let next = AGENTS.get(sel).map(|a| a.name).unwrap_or("Coder");
+    if st.prefs.default_agent.eq_ignore_ascii_case(next) {
+        return false;
+    }
+    st.prefs.default_agent = normalize_agent(next).into();
+    st.chat_agent_index = sel.min(AGENTS.len().saturating_sub(1));
+    st.settings_status = format!("Default chat agent set to {}.", st.prefs.default_agent);
+    true
+}
+
+fn apply_backdrop_mode(st: &mut AppState, sel: usize) -> bool {
+    let next = BACKDROPS.get(sel).copied().unwrap_or("standard");
+    if st.prefs.backdrop_mode == next {
+        return false;
+    }
+    st.prefs.backdrop_mode = next.into();
+    st.settings_status = format!(
+        "Backdrop mode configured to {} (persisted; shared renderer does not repaint Win32 surface).",
+        next
+    );
+    true
+}
+
+fn apply_tint_preset(st: &mut AppState, sel: usize) -> bool {
+    let next = TINTS.get(sel).copied().unwrap_or("violet");
+    if st.prefs.tint_preset == next {
+        return false;
+    }
+    st.prefs.tint_preset = next.into();
+    st.settings_status = format!("Tint preset saved: {}.", next);
+    true
+}
+
+fn reset_tint_to_violet(st: &mut AppState) {
+    st.prefs.tint_preset = "violet".into();
+    st.settings_status = "Tint preset reset to violet.".into();
+}
+
+fn request_pending_action(st: &mut AppState, action: PendingAction) -> PendingAction {
+    st.settings_status = match action {
+        PendingAction::None => return PendingAction::None,
+        PendingAction::ClearChat => {
+            "Confirm clearing local chat history? Click Confirm Action to proceed or Cancel to keep existing data."
+                .into()
+        }
+        PendingAction::ClearDrafts => {
+            "Confirm clearing local skill drafts? Click Confirm Action to proceed or Cancel to keep existing data."
+                .into()
+        }
+        PendingAction::ResetAll => {
+            "Confirm resetting all local data? Click Confirm Action to proceed or Cancel to keep existing data."
+                .into()
+        }
+    };
+    action
+}
+
+fn cancel_pending_action(st: &mut AppState) {
+    st.settings_status = "Pending clear/reset cancelled. Existing local data preserved.".into();
+}
+
+fn apply_clear_chat(st: &mut AppState) {
+    st.prefs.chat_history.clear();
+    st.chat_last_suggested_view = None;
+    st.settings_status = "Local chat history cleared.".into();
+}
+
+fn apply_clear_drafts(st: &mut AppState) {
+    st.prefs.skill_drafts.clear();
+    st.skills_selected_id = None;
+    st.skills_selected_idx = 0;
+    st.settings_status = "Local skill drafts cleared.".into();
+}
+
+/// Executes a confirmed destructive action against `st` and returns whether
+/// preferences were cleared/reset (requiring persistence or UI control sync).
+fn execute_pending_action(st: &mut AppState, action: PendingAction) -> bool {
+    match action {
+        PendingAction::None => false,
+        PendingAction::ClearChat => {
+            apply_clear_chat(st);
+            save_prefs(&st.prefs);
+            true
+        }
+        PendingAction::ClearDrafts => {
+            apply_clear_drafts(st);
+            save_prefs(&st.prefs);
+            true
+        }
+        PendingAction::ResetAll => {
+            reset_all_prefs(st);
+            true
+        }
+    }
+}
+
+pub unsafe fn render(hwnd: HWND) {
+    PENDING_ACTION.with(|p| p.set(PendingAction::None));
+
+    let (name, agent_idx, backdrop_idx, tint_idx, status_text) = STATE.with(|s| {
+        let st = s.borrow();
+        let a_idx = AGENTS
+            .iter()
+            .position(|a| a.name.eq_ignore_ascii_case(&st.prefs.default_agent))
+            .unwrap_or(0);
+        let b_idx = BACKDROPS
+            .iter()
+            .position(|&b| b == st.prefs.backdrop_mode)
+            .unwrap_or(0);
+        let t_idx = TINTS
+            .iter()
+            .position(|&t| t == st.prefs.tint_preset)
+            .unwrap_or(0);
+        let txt = format_settings_status(
+            &st.settings_status,
+            &st.prefs.display_name,
+            &st.prefs.default_agent,
+            &st.prefs.backdrop_mode,
+            &st.prefs.tint_preset,
+        );
+        (st.prefs.display_name.clone(), a_idx, b_idx, t_idx, txt)
+    });
+
+    lbl(hwnd, "Display Name:", 195, 153, 85, 18, ID_LBL_NAME);
+    edit_line(hwnd, &name, 285, 150, 210, 22, ID_NAME_EDIT);
+    btn(hwnd, "Save Name", 502, 150, 95, 24, ID_SAVE_NAME_BTN);
+
+    let agent_names: Vec<&str> = AGENTS.iter().map(|a| a.name).collect();
+    lbl(hwnd, "Default Agent:", 195, 183, 85, 18, ID_LBL_AGENT);
+    combo(
+        hwnd,
+        285,
+        180,
+        120,
+        120,
+        ID_AGENT_COMBO,
+        &agent_names,
+        agent_idx,
+    );
+
+    lbl(hwnd, "Backdrop:", 415, 183, 60, 18, ID_LBL_BACKDROP);
+    combo(
+        hwnd,
+        480,
+        180,
+        110,
+        110,
+        ID_BACKDROP_COMBO,
+        &BACKDROPS,
+        backdrop_idx,
+    );
+
+    lbl(hwnd, "Tint:", 600, 183, 35, 18, ID_LBL_TINT);
+    combo(hwnd, 640, 180, 110, 130, ID_TINT_COMBO, &TINTS, tint_idx);
+
+    btn(
+        hwnd,
+        "Clear Chat History",
+        195,
+        212,
+        130,
+        25,
+        ID_CLEAR_CHAT_BTN,
+    );
+    btn(
+        hwnd,
+        "Clear Skill Drafts",
+        332,
+        212,
+        130,
+        25,
+        ID_CLEAR_DRAFTS_BTN,
+    );
+    btn(
+        hwnd,
+        "Reset All Local Data",
+        469,
+        212,
+        145,
+        25,
+        ID_RESET_ALL_BTN,
+    );
+    btn(
+        hwnd,
+        "Reset Tint to Violet",
+        621,
+        212,
+        145,
+        25,
+        ID_RESET_TINT_BTN,
+    );
+
+    btn(
+        hwnd,
+        "Confirm Action",
+        195,
+        244,
+        150,
+        24,
+        ID_CONFIRM_ACTION_BTN,
+    );
+    btn(hwnd, "Cancel", 352, 244, 110, 24, ID_CANCEL_ACTION_BTN);
+    set_enabled(hwnd, ID_CONFIRM_ACTION_BTN, false);
+    set_enabled(hwnd, ID_CANCEL_ACTION_BTN, false);
+
+    btn(
+        hwnd,
+        "Admin Observer Mode (in progress)",
+        195,
+        274,
+        240,
+        24,
+        ID_OBSERVER_BTN,
+    );
+    btn(
+        hwnd,
+        "OS Pipe Broker Policy (in progress)",
+        442,
+        274,
+        240,
+        24,
+        ID_PIPE_BTN,
+    );
+    set_enabled(hwnd, ID_OBSERVER_BTN, false);
+    set_enabled(hwnd, ID_PIPE_BTN, false);
+
+    edit_multi(hwnd, &status_text, 195, 304, 610, 208, ID_STATUS_EDIT, true);
+}
+
+unsafe fn set_pending_ui(hwnd: HWND, action: PendingAction) {
+    PENDING_ACTION.with(|p| p.set(action));
+    let active = action != PendingAction::None;
+    set_enabled(hwnd, ID_CONFIRM_ACTION_BTN, active);
+    set_enabled(hwnd, ID_CANCEL_ACTION_BTN, active);
+}
+
+unsafe fn update_status_box(hwnd: HWND) {
+    let txt = STATE.with(|s| {
+        let st = s.borrow();
+        format_settings_status(
+            &st.settings_status,
+            &st.prefs.display_name,
+            &st.prefs.default_agent,
+            &st.prefs.backdrop_mode,
+            &st.prefs.tint_preset,
+        )
+    });
+    set_multi_text(hwnd, ID_STATUS_EDIT, &txt);
+}
+
+pub unsafe fn command(hwnd: HWND, id: usize) -> bool {
+    match id {
+        ID_SAVE_NAME_BTN => {
+            set_pending_ui(hwnd, PendingAction::None);
+            let raw = get_text(hwnd, ID_NAME_EDIT);
+            let clean = STATE.with(|s| {
+                let mut st = s.borrow_mut();
+                let clean = apply_display_name(&mut st, &raw);
+                save_prefs(&st.prefs);
+                clean
+            });
+            set_text(hwnd, ID_NAME_EDIT, &clean);
+            update_status_box(hwnd);
+            true
+        }
+        ID_AGENT_COMBO => {
+            if let Some(sel) = get_combo_sel(hwnd, ID_AGENT_COMBO) {
+                let changed = STATE.with(|s| {
+                    let mut st = s.borrow_mut();
+                    if apply_default_agent(&mut st, sel) {
+                        save_prefs(&st.prefs);
+                        true
+                    } else {
+                        false
+                    }
+                });
+                if changed {
+                    set_pending_ui(hwnd, PendingAction::None);
+                    update_status_box(hwnd);
+                }
+            }
+            true
+        }
+        ID_BACKDROP_COMBO => {
+            if let Some(sel) = get_combo_sel(hwnd, ID_BACKDROP_COMBO) {
+                let changed = STATE.with(|s| {
+                    let mut st = s.borrow_mut();
+                    if apply_backdrop_mode(&mut st, sel) {
+                        save_prefs(&st.prefs);
+                        true
+                    } else {
+                        false
+                    }
+                });
+                if changed {
+                    set_pending_ui(hwnd, PendingAction::None);
+                    update_status_box(hwnd);
+                }
+            }
+            true
+        }
+        ID_TINT_COMBO => {
+            if let Some(sel) = get_combo_sel(hwnd, ID_TINT_COMBO) {
+                let changed = STATE.with(|s| {
+                    let mut st = s.borrow_mut();
+                    if apply_tint_preset(&mut st, sel) {
+                        save_prefs(&st.prefs);
+                        true
+                    } else {
+                        false
+                    }
+                });
+                if changed {
+                    set_pending_ui(hwnd, PendingAction::None);
+                    update_status_box(hwnd);
+                }
+            }
+            true
+        }
+        ID_RESET_TINT_BTN => {
+            set_pending_ui(hwnd, PendingAction::None);
+            STATE.with(|s| {
+                let mut st = s.borrow_mut();
+                reset_tint_to_violet(&mut st);
+                save_prefs(&st.prefs);
+            });
+            set_combo_sel(hwnd, ID_TINT_COMBO, 0);
+            update_status_box(hwnd);
+            true
+        }
+        ID_CLEAR_CHAT_BTN => {
+            STATE.with(|s| {
+                let mut st = s.borrow_mut();
+                request_pending_action(&mut st, PendingAction::ClearChat);
+            });
+            set_pending_ui(hwnd, PendingAction::ClearChat);
+            update_status_box(hwnd);
+            true
+        }
+        ID_CLEAR_DRAFTS_BTN => {
+            STATE.with(|s| {
+                let mut st = s.borrow_mut();
+                request_pending_action(&mut st, PendingAction::ClearDrafts);
+            });
+            set_pending_ui(hwnd, PendingAction::ClearDrafts);
+            update_status_box(hwnd);
+            true
+        }
+        ID_RESET_ALL_BTN => {
+            STATE.with(|s| {
+                let mut st = s.borrow_mut();
+                request_pending_action(&mut st, PendingAction::ResetAll);
+            });
+            set_pending_ui(hwnd, PendingAction::ResetAll);
+            update_status_box(hwnd);
+            true
+        }
+        ID_CANCEL_ACTION_BTN => {
+            let had_pending = PENDING_ACTION.with(|p| p.get() != PendingAction::None);
+            set_pending_ui(hwnd, PendingAction::None);
+            if had_pending {
+                STATE.with(|s| {
+                    let mut st = s.borrow_mut();
+                    cancel_pending_action(&mut st);
+                });
+                update_status_box(hwnd);
+            }
+            true
+        }
+        ID_CONFIRM_ACTION_BTN => {
+            let action = PENDING_ACTION.with(|p| p.get());
+            set_pending_ui(hwnd, PendingAction::None);
+            let def_name = STATE.with(|s| {
+                let mut st = s.borrow_mut();
+                execute_pending_action(&mut st, action);
+                st.prefs.display_name.clone()
+            });
+            if action == PendingAction::ResetAll {
+                set_text(hwnd, ID_NAME_EDIT, &def_name);
+                set_combo_sel(hwnd, ID_AGENT_COMBO, 0);
+                set_combo_sel(hwnd, ID_BACKDROP_COMBO, 0);
+                set_combo_sel(hwnd, ID_TINT_COMBO, 0);
+            }
+            update_status_box(hwnd);
+            true
+        }
+        _ => false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::views::data::sample_skills;
+    use crate::views::state::ChatEntry;
+
+    fn sample_populated_state() -> AppState {
+        let mut st = AppState::default();
+        st.prefs.display_name = "Synthetic Tester".into();
+        st.prefs.default_agent = "Auditor".into();
+        st.chat_agent_index = 3;
+        st.prefs.backdrop_mode = "minimal".into();
+        st.prefs.tint_preset = "rose".into();
+        st.prefs.chat_history.push(ChatEntry {
+            role: "user".into(),
+            agent: "Auditor".into(),
+            text: "Synthetic prompt".into(),
+            suggested_view: None,
+            suggested_commands: Vec::new(),
+        });
+        st.prefs.skill_drafts = sample_skills();
+        st.skills_selected_id = Some("skill-sample-1".into());
+        st.skills_selected_idx = 1;
+        st
+    }
+
+    #[test]
+    fn settings_preferences_update_and_sanitize_synthetically() {
+        let mut st = AppState::default();
+        assert_eq!(
+            apply_display_name(&mut st, "  Kai \n Mercer  "),
+            "Kai Mercer"
+        );
+        assert_eq!(st.prefs.display_name, "Kai Mercer");
+        assert_eq!(apply_display_name(&mut st, "   \t\n "), "hish");
+
+        assert!(apply_default_agent(&mut st, 2));
+        assert_eq!(st.prefs.default_agent, "Researcher");
+        assert_eq!(st.chat_agent_index, 2);
+        assert!(!apply_default_agent(&mut st, 2));
+
+        assert!(apply_backdrop_mode(&mut st, 1));
+        assert_eq!(st.prefs.backdrop_mode, "subtle");
+
+        assert!(apply_tint_preset(&mut st, 4));
+        assert_eq!(st.prefs.tint_preset, "sunset");
+
+        reset_tint_to_violet(&mut st);
+        assert_eq!(st.prefs.tint_preset, "violet");
+    }
+
+    #[test]
+    fn cancelled_reset_keeps_all_unrelated_data() {
+        let mut st = sample_populated_state();
+        let pending = request_pending_action(&mut st, PendingAction::ResetAll);
+        assert_eq!(pending, PendingAction::ResetAll);
+        assert_eq!(st.prefs.display_name, "Synthetic Tester");
+        assert_eq!(st.prefs.chat_history.len(), 1);
+        assert!(!st.prefs.skill_drafts.is_empty());
+
+        cancel_pending_action(&mut st);
+        assert_eq!(st.prefs.display_name, "Synthetic Tester");
+        assert_eq!(st.prefs.default_agent, "Auditor");
+        assert_eq!(st.prefs.backdrop_mode, "minimal");
+        assert_eq!(st.prefs.tint_preset, "rose");
+        assert_eq!(st.prefs.chat_history.len(), 1);
+        assert!(!st.prefs.skill_drafts.is_empty());
+        assert_eq!(st.skills_selected_id.as_deref(), Some("skill-sample-1"));
+        assert!(st.settings_status.contains("cancelled"));
+    }
+
+    #[test]
+    fn deliberate_clear_chat_and_drafts_preserve_other_settings() {
+        let mut st = sample_populated_state();
+        let draft_count = st.prefs.skill_drafts.len();
+
+        let pending = request_pending_action(&mut st, PendingAction::ClearChat);
+        assert_eq!(pending, PendingAction::ClearChat);
+        assert_eq!(st.prefs.chat_history.len(), 1);
+
+        apply_clear_chat(&mut st);
+        assert!(st.prefs.chat_history.is_empty());
+        assert_eq!(st.prefs.display_name, "Synthetic Tester");
+        assert_eq!(st.prefs.default_agent, "Auditor");
+        assert_eq!(st.prefs.backdrop_mode, "minimal");
+        assert_eq!(st.prefs.tint_preset, "rose");
+        assert_eq!(st.prefs.skill_drafts.len(), draft_count);
+
+        let pending_drafts = request_pending_action(&mut st, PendingAction::ClearDrafts);
+        assert_eq!(pending_drafts, PendingAction::ClearDrafts);
+        assert_eq!(st.prefs.skill_drafts.len(), draft_count);
+
+        apply_clear_drafts(&mut st);
+        assert!(st.prefs.skill_drafts.is_empty());
+        assert_eq!(st.skills_selected_id, None);
+        assert_eq!(st.skills_selected_idx, 0);
+        assert_eq!(st.prefs.display_name, "Synthetic Tester");
+        assert_eq!(st.prefs.default_agent, "Auditor");
+    }
+
+    #[test]
+    fn status_text_distinguishes_configured_tint_from_applied_rendering() {
+        let txt = format_settings_status("Ready", "Kai", "Coder", "subtle", "cobalt");
+        assert!(txt.contains("Configured Prefs (persisted):"));
+        assert!(txt.contains("tint=cobalt"));
+        assert!(txt.contains("tint applies to the native rail"));
+        assert!(txt.contains("Backdrop is saved but not rendered"));
+        assert!(!txt.contains("Active Prefs:"));
+    }
+}

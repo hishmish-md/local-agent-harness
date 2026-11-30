@@ -1,0 +1,15 @@
+# Canonical UI payloads are hash-pinned. Preserve bytes in Git and checkout.
+bots.css -text
+bots.js -text
+index.html -text
+model.js -text
+planner.css -text
+planner.js -text
+roadmap.js -text
+sample-stop-receipt.html -text
+shell.css -text
+tint.js -text
+workbench.css -text
+workbench.js -text
+workbench_data.js -text
+workspace.js -text
