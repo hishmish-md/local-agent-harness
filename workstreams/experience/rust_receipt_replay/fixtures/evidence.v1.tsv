@@ -1,0 +1,14 @@
+case	evidence_class	check	acceptance
+first-ack-and-loss	simulator-only	first_ack_with_loss_is_unconfirmed_in_either_input_order;four_seat/seat-a	unconfirmed in either event order
+confirmed-before-loss	simulator-only	earlier_ack_survives_loss_and_does_not_complete_work;four_seat/seat-b	confirmed survives separate loss
+stale-duplicate-early-epoch	simulator-only	reordered_stale_wrong_epoch_and_duplicate_acks;four_seat/seat-c	no confirmation from wrong or unordered ACK
+seat-switch	simulator-only	change_selection_mid_run_without_changing_any_other_history	other three views unchanged at same observation boundary
+unrelated-run-loss	simulator-only	interleaving_never_changes_a_selected_history;four_seat/seat-a	no effect on selected run
+reconnect-no-ack	simulator-only	first_ack_with_loss_is_unconfirmed_in_either_input_order;four_seat/seat-a	no reopen or confirmation
+no-stop-missing-zero	simulator-only	counts_are_independent_and_normal_completion_is_explicit;four_seat/seat-d	completed zero does not imply in-flight zero
+later-steps	simulator-only	absence_or_an_explicitly_closed_capture_have_distinct_step_evidence;four_seat/seat-b,seat-c	open absence differs from closed zero; preserve order
+readonly-reopen	simulator-only	reopen_in_separate_processes_preserves_record_and_sentinel	same exact view; unchanged input and sentinel
+bad-readonly-input	simulator-only	refuse_missing_truncated_wrong_version_identity_utf8_and_oversize_without_echo	refuse exit 2 with fixed stdout, empty stderr
+published-reference	simulator-only	check.py differential	all comparable scopes and ordered prefixes match
+wrong-alias-cross-scope	simulator-only	check.py negative_controls	same count and cross-run/seat mutations fail comparator
+native-seat-switch-stop-loss-late-ack-reopen	native-pending	README keyboard/pointer script	requires packaged candidate and synthetic export; no native sign-off
