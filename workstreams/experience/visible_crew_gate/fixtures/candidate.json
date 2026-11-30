@@ -1,0 +1,204 @@
+{
+  "schema": "visible-crew-observation.v1",
+  "role": "candidate",
+  "package_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "capture_id": "fixture-candidate",
+  "mode": "synthetic",
+  "input_origin": "programmatic_command",
+  "surface": "build23_crew",
+  "landmarks": [
+    "crew_roster",
+    "selected_run",
+    "stop_control",
+    "receipt_panel"
+  ],
+  "transitions": [
+    {
+      "before": {
+        "at_ms": 250,
+        "selected": "seat-a",
+        "histories": {
+          "seat-a": {
+            "run": "run-shared",
+            "private_sha256": "5555555555555555555555555555555555555555555555555555555555555555"
+          },
+          "seat-b": {
+            "run": "run-shared",
+            "private_sha256": "6666666666666666666666666666666666666666666666666666666666666666"
+          },
+          "seat-c": {
+            "run": "run-c",
+            "private_sha256": "7777777777777777777777777777777777777777777777777777777777777777"
+          },
+          "seat-d": {
+            "run": "run-d",
+            "private_sha256": "8888888888888888888888888888888888888888888888888888888888888888"
+          }
+        },
+        "shared_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      },
+      "after": {
+        "at_ms": 300,
+        "selected": "seat-b",
+        "histories": {
+          "seat-a": {
+            "run": "run-shared",
+            "private_sha256": "5555555555555555555555555555555555555555555555555555555555555555"
+          },
+          "seat-b": {
+            "run": "run-shared",
+            "private_sha256": "6666666666666666666666666666666666666666666666666666666666666666"
+          },
+          "seat-c": {
+            "run": "run-c",
+            "private_sha256": "7777777777777777777777777777777777777777777777777777777777777777"
+          },
+          "seat-d": {
+            "run": "run-d",
+            "private_sha256": "8888888888888888888888888888888888888888888888888888888888888888"
+          }
+        },
+        "shared_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      },
+      "shared_update": null
+    },
+    {
+      "before": {
+        "at_ms": 450,
+        "selected": "seat-b",
+        "histories": {
+          "seat-a": {
+            "run": "run-shared",
+            "private_sha256": "5555555555555555555555555555555555555555555555555555555555555555"
+          },
+          "seat-b": {
+            "run": "run-shared",
+            "private_sha256": "6666666666666666666666666666666666666666666666666666666666666666"
+          },
+          "seat-c": {
+            "run": "run-c",
+            "private_sha256": "7777777777777777777777777777777777777777777777777777777777777777"
+          },
+          "seat-d": {
+            "run": "run-d",
+            "private_sha256": "8888888888888888888888888888888888888888888888888888888888888888"
+          }
+        },
+        "shared_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      },
+      "after": {
+        "at_ms": 500,
+        "selected": "seat-c",
+        "histories": {
+          "seat-a": {
+            "run": "run-shared",
+            "private_sha256": "5555555555555555555555555555555555555555555555555555555555555555"
+          },
+          "seat-b": {
+            "run": "run-shared",
+            "private_sha256": "6666666666666666666666666666666666666666666666666666666666666666"
+          },
+          "seat-c": {
+            "run": "run-c",
+            "private_sha256": "7777777777777777777777777777777777777777777777777777777777777777"
+          },
+          "seat-d": {
+            "run": "run-d",
+            "private_sha256": "8888888888888888888888888888888888888888888888888888888888888888"
+          }
+        },
+        "shared_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+      },
+      "shared_update": "shared-fixture-update"
+    },
+    {
+      "before": {
+        "at_ms": 650,
+        "selected": "seat-c",
+        "histories": {
+          "seat-a": {
+            "run": "run-shared",
+            "private_sha256": "5555555555555555555555555555555555555555555555555555555555555555"
+          },
+          "seat-b": {
+            "run": "run-shared",
+            "private_sha256": "6666666666666666666666666666666666666666666666666666666666666666"
+          },
+          "seat-c": {
+            "run": "run-c",
+            "private_sha256": "7777777777777777777777777777777777777777777777777777777777777777"
+          },
+          "seat-d": {
+            "run": "run-d",
+            "private_sha256": "8888888888888888888888888888888888888888888888888888888888888888"
+          }
+        },
+        "shared_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+      },
+      "after": {
+        "at_ms": 700,
+        "selected": "seat-d",
+        "histories": {
+          "seat-a": {
+            "run": "run-shared",
+            "private_sha256": "5555555555555555555555555555555555555555555555555555555555555555"
+          },
+          "seat-b": {
+            "run": "run-shared",
+            "private_sha256": "6666666666666666666666666666666666666666666666666666666666666666"
+          },
+          "seat-c": {
+            "run": "run-c",
+            "private_sha256": "7777777777777777777777777777777777777777777777777777777777777777"
+          },
+          "seat-d": {
+            "run": "run-d",
+            "private_sha256": "8888888888888888888888888888888888888888888888888888888888888888"
+          }
+        },
+        "shared_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+      },
+      "shared_update": null
+    }
+  ],
+  "raw_sha256": "67480cf295c64679269a065d41173c55de86b2eb7f8097910874bb184df05678",
+  "timed": {
+    "source": "timed_observation",
+    "seat": "seat-a",
+    "run": "run-shared",
+    "requested_ms": 1100,
+    "through_ms": 4100,
+    "stop": "unconfirmed"
+  },
+  "stale_ack": {
+    "source": "raw_events",
+    "seat": "seat-c",
+    "run": "run-c",
+    "requested_ms": 2100,
+    "observed_ms": 2200,
+    "request_seq": 11,
+    "ack_seq": 19
+  },
+  "confirmed_loss": {
+    "source": "raw_events",
+    "seat": "seat-b",
+    "run": "run-shared",
+    "ack_ms": 2050,
+    "loss_ms": 2170,
+    "request_seq": 10,
+    "ack_seq": 13,
+    "loss_seq": 17
+  },
+  "reopened": {
+    "source": "saved_file_reopen",
+    "seat": "seat-b",
+    "run": "run-shared",
+    "saved_ms": 2300,
+    "reopened_ms": 2400,
+    "writer": "fixture-writer",
+    "reader": "fixture-reader",
+    "saved_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "reopened_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "read_only": true
+  }
+}

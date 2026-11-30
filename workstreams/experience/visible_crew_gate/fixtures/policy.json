@@ -1,0 +1,23 @@
+{
+  "schema": "visible-crew-policy.v1",
+  "mode": "synthetic",
+  "canonical_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "candidate_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "input_origin": "programmatic_command",
+  "landmarks": [
+    "crew_roster",
+    "selected_run",
+    "stop_control",
+    "receipt_panel"
+  ],
+  "journey": [
+    "seat-a",
+    "seat-b",
+    "seat-c",
+    "seat-d"
+  ],
+  "min_wait_ms": 2000,
+  "shared_updates": [
+    "shared-fixture-update"
+  ]
+}
