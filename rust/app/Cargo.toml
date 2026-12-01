@@ -1,0 +1,16 @@
+[package]
+name="crew-native"
+version="0.1.0"
+edition="2021"
+[dependencies]
+gemma-fixture-gate={path="../gemma_fixture_gate"}
+pw_lifecycle={path="../parallel_wave/lifecycle"}
+pw_receipt={path="../parallel_wave/receipt"}
+pw_roster={path="../parallel_wave/roster"}
+pw_settings={path="../parallel_wave/settings"}
+serde_json="1"
+sha2="=0.10.9"
+windows-sys={version="=0.61.2",features=["Win32_Foundation","Win32_UI_WindowsAndMessaging","Win32_UI_Controls","Win32_UI_Accessibility","Win32_Graphics_Gdi","Win32_System_LibraryLoader"]}
+
+[build-dependencies]
+embed-manifest = "=1.5.1"

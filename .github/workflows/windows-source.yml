@@ -1,0 +1,30 @@
+name: Windows source baseline
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'rust/**'
+      - 'apps/crew_workspace/**'
+      - '.github/workflows/windows-source.yml'
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: windows-2022
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Provision locked dependencies (networked preparation only)
+        shell: pwsh
+        run: |
+          foreach ($crate in 'app','gemma_fixture_gate','parallel_wave','reference_desktop') {
+            cargo fetch --locked --manifest-path "rust/$crate/Cargo.toml"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+      - name: Offline source acceptance, not GUI or release sign-off
+        shell: pwsh
+        run: |
+          python -B rust/verify_source_baseline.py "$env:RUNNER_TEMP/b23-source-evidence"
+          exit $LASTEXITCODE
