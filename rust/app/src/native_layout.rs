@@ -335,7 +335,7 @@ pub(crate) unsafe fn reset_view(parent: HWND) {
     let mut hwnd = GetWindow(parent, GW_CHILD);
     while !hwnd.is_null() {
         let id = GetDlgCtrlID(hwnd);
-        if id >= 400 {
+        if id >= 400 && !crate::roadmap_ui::is_roadmap_cmd(id as usize) {
             if let Some(base) = child_rect(parent, hwnd) {
                 controls.push(ViewControl {
                     hwnd,
@@ -396,6 +396,15 @@ pub(crate) unsafe fn apply(parent: HWND, collapsed: bool) {
             layout.rail(i),
             Sizing::Fixed,
         );
+    }
+    let top = layout.rail(9).bottom() + 4;
+    let h = ((client.bottom - top) / 3).clamp(1, 28);
+    let w = (layout.rail_width - 4) / 2;
+    for i in 0..6 {
+        let hwnd = GetDlgItem(parent, crate::roadmap_ui::CMD_ROADMAP_BASE as i32 + i);
+        if !hwnd.is_null() {
+            place(parent, hwnd, layout.clip(Rect::new(layout.rail_left + (i % 2) * (w + 4), top + (i / 2) * h, w, (h - 2).max(1))), Sizing::Fixed);
+        }
     }
     for (id, rect) in layout.chrome() {
         place(parent, GetDlgItem(parent, id), rect, Sizing::Fixed);

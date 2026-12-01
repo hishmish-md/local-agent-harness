@@ -8,6 +8,7 @@ mod planner_ui;
 mod qat;
 mod receipt_file;
 mod receipt_view;
+mod roadmap_ui;
 mod trace;
 mod views;
 use std::{
@@ -139,7 +140,7 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
                 update_chrome(hwnd);
                 return 0;
             }
-            if planner_ui::handle_command(hwnd, id) {
+            if planner_ui::handle_command(hwnd, id) || roadmap_ui::handle_command(hwnd, id) {
                 return 0;
             }
             if (200..=204).contains(&id) {
@@ -236,6 +237,7 @@ fn main() {
             instance,
             null(),
         );
+        roadmap_ui::create_entry_controls(hwnd);
         let body=CreateWindowExW(0,w("STATIC").as_ptr(),w("Home & Chat  |  Native migration preview\r\n\r\nNothing has been queued or dispatched.").as_ptr(),WS_VISIBLE|WS_CHILD,198,24,590,455,hwnd,207usize as _,instance,null());
         BODY.store(body, Ordering::Relaxed);
         MoveWindow(body, 198, 78, 610, 71, 1);
