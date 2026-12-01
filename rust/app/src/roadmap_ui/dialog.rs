@@ -76,20 +76,27 @@ unsafe extern "system" fn dlg_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM)
 /// # Safety
 /// Must be called on the Win32 UI thread with a valid parent `HWND`.
 pub unsafe fn create_entry_controls(owner: HWND) {
+    let d = crate::dpi::window_dpi(owner);
+    let font = crate::dpi::create_ui_font(d, -13, false);
     for (idx, dest) in ROADMAP_DESTINATIONS.iter().enumerate() {
         let col = (idx % 2) as i32;
         let row = (idx / 2) as i32;
-        let x = 12 + col * 85;
-        let y = 456 + row * 28;
-        ctrl(
+        let x = crate::dpi::scale(12 + col * 85, d);
+        let y = crate::dpi::scale(456 + row * 28, d);
+        let h = ctrl(
             "BUTTON",
-            ["Observer", "Replay", "Qualify", "Runtime", "Vision", "Rollback"][idx],
+            [
+                "Observer", "Replay", "Qualify", "Runtime", "Vision", "Rollback",
+            ][idx],
             WS_TABSTOP | BS_PUSHBUTTON as u32,
             0,
-            [x, y, 80, 24],
+            [x, y, crate::dpi::scale(80, d), crate::dpi::scale(24, d)],
             owner,
             dest.cmd_id as isize,
         );
+        if !font.is_null() && !h.is_null() {
+            SendMessageW(h, WM_SETFONT, font as WPARAM, 1);
+        }
     }
 }
 
@@ -121,6 +128,7 @@ pub unsafe fn show_roadmap_dialog(owner: HWND, dest: &RoadmapDestination) -> boo
     };
     RegisterClassW(&wc);
 
+    let d = crate::dpi::window_dpi(owner);
     let title = format_dialog_title(dest);
     let body = format_dialog_body(dest);
     let dlg = CreateWindowExW(
@@ -128,10 +136,10 @@ pub unsafe fn show_roadmap_dialog(owner: HWND, dest: &RoadmapDestination) -> boo
         cls.as_ptr(),
         wide(&title).as_ptr(),
         WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_VISIBLE,
-        140,
-        110,
-        560,
-        420,
+        crate::dpi::scale(140, d),
+        crate::dpi::scale(110, d),
+        crate::dpi::scale(560, d),
+        crate::dpi::scale(420, d),
         owner,
         null_mut(),
         hinst,
@@ -141,14 +149,21 @@ pub unsafe fn show_roadmap_dialog(owner: HWND, dest: &RoadmapDestination) -> boo
         return false;
     }
 
+    let dlg_dpi = crate::dpi::window_dpi(dlg);
+    let font = crate::dpi::create_ui_font(dlg_dpi, -14, false);
     let edit_style =
         WS_TABSTOP | WS_VSCROLL | ES_MULTILINE as u32 | ES_READONLY as u32 | ES_AUTOVSCROLL as u32;
-    ctrl(
+    let body_hwnd = ctrl(
         "EDIT",
         &body,
         edit_style,
         WS_EX_CLIENTEDGE,
-        [16, 14, 512, 316],
+        [
+            crate::dpi::scale(16, dlg_dpi),
+            crate::dpi::scale(14, dlg_dpi),
+            crate::dpi::scale(512, dlg_dpi),
+            crate::dpi::scale(316, dlg_dpi),
+        ],
         dlg,
         ID_ROADMAP_BODY,
     );
@@ -157,12 +172,23 @@ pub unsafe fn show_roadmap_dialog(owner: HWND, dest: &RoadmapDestination) -> boo
         "Close",
         WS_TABSTOP | BS_DEFPUSHBUTTON as u32,
         0,
-        [448, 342, 80, 28],
+        [
+            crate::dpi::scale(448, dlg_dpi),
+            crate::dpi::scale(342, dlg_dpi),
+            crate::dpi::scale(80, dlg_dpi),
+            crate::dpi::scale(28, dlg_dpi),
+        ],
         dlg,
         ID_ROADMAP_CLOSE,
     );
+    if !font.is_null() {
+        SendMessageW(body_hwnd, WM_SETFONT, font as WPARAM, 1);
+        SendMessageW(close_btn, WM_SETFONT, font as WPARAM, 1);
+    }
     let disable_owner = !owner.is_null() && IsWindowEnabled(owner) != 0;
-    if disable_owner { EnableWindow(owner, 0); }
+    if disable_owner {
+        EnableWindow(owner, 0);
+    }
     SetFocus(close_btn);
 
     let mut msg: MSG = std::mem::zeroed();
@@ -173,7 +199,9 @@ pub unsafe fn show_roadmap_dialog(owner: HWND, dest: &RoadmapDestination) -> boo
         }
     }
 
-    if disable_owner { EnableWindow(owner, 1); }
+    if disable_owner {
+        EnableWindow(owner, 1);
+    }
     if !restore_target.is_null() {
         SetFocus(restore_target);
     }

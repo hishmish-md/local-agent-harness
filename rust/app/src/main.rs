@@ -1,5 +1,6 @@
 #![windows_subsystem = "windows"]
 mod chrome;
+mod dpi;
 mod flow;
 mod home_surface;
 mod native_layout;
@@ -65,11 +66,28 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
         }
         WM_GETMINMAXINFO => {
             if lp != 0 {
-                // The layout operates in DPI-virtualized logical coordinates.
                 let info = &mut *(lp as *mut MINMAXINFO);
-                info.ptMinTrackSize.x = info.ptMinTrackSize.x.max(760);
-                info.ptMinTrackSize.y = info.ptMinTrackSize.y.max(520);
+                let (min_w, min_h) = dpi::min_track_size(dpi::window_dpi(hwnd));
+                info.ptMinTrackSize.x = info.ptMinTrackSize.x.max(min_w);
+                info.ptMinTrackSize.y = info.ptMinTrackSize.y.max(min_h);
             }
+            0
+        }
+        WM_DPICHANGED => {
+            if lp != 0 {
+                let r = &*(lp as *const RECT);
+                SetWindowPos(
+                    hwnd,
+                    null_mut(),
+                    r.left,
+                    r.top,
+                    r.right - r.left,
+                    r.bottom - r.top,
+                    SWP_NOZORDER | SWP_NOACTIVATE,
+                );
+            }
+            native_layout::apply(hwnd, RAIL_COLLAPSED.get());
+            update_chrome(hwnd);
             0
         }
         WM_ERASEBKGND => {
