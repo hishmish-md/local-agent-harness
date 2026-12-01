@@ -387,7 +387,7 @@ pub(crate) unsafe fn apply(parent: HWND, collapsed: bool) {
     if GetClientRect(parent, &mut client) == 0 || client.right <= 0 || client.bottom <= 0 {
         return;
     }
-    let layout = Layout::new(client.right, client.bottom, collapsed);
+    let mut layout = Layout::new(client.right, client.bottom, collapsed);
     for i in 0..=9 {
         let id = if i == 9 { TOGGLE_ID } else { 100 + i };
         place(
@@ -397,15 +397,14 @@ pub(crate) unsafe fn apply(parent: HWND, collapsed: bool) {
             Sizing::Fixed,
         );
     }
-    let top = layout.rail(9).bottom() + 4;
-    let h = ((client.bottom - top) / 3).clamp(1, 28);
-    let w = (layout.rail_width - 4) / 2;
-    for i in 0..6 {
-        let hwnd = GetDlgItem(parent, crate::roadmap_ui::CMD_ROADMAP_BASE as i32 + i);
-        if !hwnd.is_null() {
-            place(parent, hwnd, layout.clip(Rect::new(layout.rail_left + (i % 2) * (w + 4), top + (i / 2) * h, w, (h - 2).max(1))), Sizing::Fixed);
-        }
-    }
+    let roadmap_reserved = crate::roadmap_ui::layout::arrange(
+        parent,
+        collapsed,
+        layout.left,
+        layout.right,
+        client.bottom,
+    );
+    layout.bottom = (layout.bottom - roadmap_reserved).max(layout.top + 80);
     for (id, rect) in layout.chrome() {
         place(parent, GetDlgItem(parent, id), rect, Sizing::Fixed);
     }

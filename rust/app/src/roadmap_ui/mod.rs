@@ -1,6 +1,7 @@
 #![allow(dead_code)]
 pub mod data;
 pub mod dialog;
+pub mod layout;
 
 use windows_sys::Win32::Foundation::HWND;
 

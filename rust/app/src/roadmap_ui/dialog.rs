@@ -15,6 +15,7 @@ extern "system" {
     fn IsWindowEnabled(hwnd: HWND) -> i32;
     fn GetFocus() -> HWND;
     fn SetFocus(hwnd: HWND) -> HWND;
+    fn SetActiveWindow(hwnd: HWND) -> HWND;
 }
 
 pub const ROADMAP_DIALOG_CLASS: &str = "CrewRoadmapPreviewDialogV1";
@@ -128,6 +129,10 @@ pub unsafe fn show_roadmap_dialog(owner: HWND, dest: &RoadmapDestination) -> boo
     };
     RegisterClassW(&wc);
 
+    let disable_owner = !owner.is_null() && IsWindowEnabled(owner) != 0;
+    if disable_owner {
+        EnableWindow(owner, 0);
+    }
     let d = crate::dpi::window_dpi(owner);
     let title = format_dialog_title(dest);
     let body = format_dialog_body(dest);
@@ -146,6 +151,9 @@ pub unsafe fn show_roadmap_dialog(owner: HWND, dest: &RoadmapDestination) -> boo
         null(),
     );
     if dlg.is_null() {
+        if disable_owner {
+            EnableWindow(owner, 1);
+        }
         return false;
     }
 
@@ -185,10 +193,6 @@ pub unsafe fn show_roadmap_dialog(owner: HWND, dest: &RoadmapDestination) -> boo
         SendMessageW(body_hwnd, WM_SETFONT, font as WPARAM, 1);
         SendMessageW(close_btn, WM_SETFONT, font as WPARAM, 1);
     }
-    let disable_owner = !owner.is_null() && IsWindowEnabled(owner) != 0;
-    if disable_owner {
-        EnableWindow(owner, 0);
-    }
     SetFocus(close_btn);
 
     let mut msg: MSG = std::mem::zeroed();
@@ -201,6 +205,7 @@ pub unsafe fn show_roadmap_dialog(owner: HWND, dest: &RoadmapDestination) -> boo
 
     if disable_owner {
         EnableWindow(owner, 1);
+        SetActiveWindow(owner);
     }
     if !restore_target.is_null() {
         SetFocus(restore_target);
