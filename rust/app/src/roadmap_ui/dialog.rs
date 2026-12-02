@@ -1,13 +1,19 @@
 //! Read-only Win32 modal preview dialog for roadmap destinations.
 
 use std::ptr::{null, null_mut};
+use std::sync::atomic::{AtomicIsize, Ordering};
 use windows_sys::Win32::{
-    Foundation::{HWND, LPARAM, LRESULT, WPARAM},
+    Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM},
     System::LibraryLoader::GetModuleHandleW,
     UI::WindowsAndMessaging::*,
 };
 
-use super::{format_dialog_body, format_dialog_title, RoadmapDestination, ROADMAP_DESTINATIONS};
+use super::{
+    compute_dialog_layout, format_dialog_body, format_dialog_title, RoadmapDestination,
+    ROADMAP_DESTINATIONS,
+};
+
+static ACTIVE_DIALOG: AtomicIsize = AtomicIsize::new(0);
 
 #[link(name = "user32")]
 extern "system" {
@@ -106,17 +112,16 @@ pub unsafe fn create_entry_controls(owner: HWND) {
 /// # Safety
 /// Must be called on the Win32 UI thread with a valid owner `HWND` (or null).
 pub unsafe fn show_roadmap_dialog(owner: HWND, dest: &RoadmapDestination) -> bool {
+    let active = ACTIVE_DIALOG.load(Ordering::SeqCst) as HWND;
+    if !active.is_null() && IsWindow(active) != 0 {
+        SetActiveWindow(active);
+        let c = GetDlgItem(active, ID_ROADMAP_CLOSE as i32);
+        SetFocus(if c.is_null() { active } else { c });
+        return false;
+    }
     let prev_focus = GetFocus();
-    let trigger = if owner.is_null() {
-        null_mut()
-    } else {
-        GetDlgItem(owner, dest.cmd_id as i32)
-    };
-    let restore_target = if trigger.is_null() {
-        prev_focus
-    } else {
-        trigger
-    };
+    let trigger = if owner.is_null() { null_mut() } else { GetDlgItem(owner, dest.cmd_id as i32) };
+    let restore_target = if trigger.is_null() { prev_focus } else { trigger };
 
     let hinst = GetModuleHandleW(null());
     let cls = wide(ROADMAP_DIALOG_CLASS);
@@ -157,38 +162,20 @@ pub unsafe fn show_roadmap_dialog(owner: HWND, dest: &RoadmapDestination) -> boo
         return false;
     }
 
+    ACTIVE_DIALOG.store(dlg as isize, Ordering::SeqCst);
     let dlg_dpi = crate::dpi::window_dpi(dlg);
+    if dlg_dpi != d {
+        let (w, h) = (crate::dpi::scale(560, dlg_dpi), crate::dpi::scale(420, dlg_dpi));
+        SetWindowPos(dlg, null_mut(), 0, 0, w, h, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+    let mut rc: RECT = std::mem::zeroed();
+    GetClientRect(dlg, &mut rc);
+    let (body_r, close_r) = compute_dialog_layout(rc.right - rc.left, rc.bottom - rc.top, dlg_dpi);
     let font = crate::dpi::create_ui_font(dlg_dpi, -14, false);
     let edit_style =
         WS_TABSTOP | WS_VSCROLL | ES_MULTILINE as u32 | ES_READONLY as u32 | ES_AUTOVSCROLL as u32;
-    let body_hwnd = ctrl(
-        "EDIT",
-        &body,
-        edit_style,
-        WS_EX_CLIENTEDGE,
-        [
-            crate::dpi::scale(16, dlg_dpi),
-            crate::dpi::scale(14, dlg_dpi),
-            crate::dpi::scale(512, dlg_dpi),
-            crate::dpi::scale(316, dlg_dpi),
-        ],
-        dlg,
-        ID_ROADMAP_BODY,
-    );
-    let close_btn = ctrl(
-        "BUTTON",
-        "Close",
-        WS_TABSTOP | BS_DEFPUSHBUTTON as u32,
-        0,
-        [
-            crate::dpi::scale(448, dlg_dpi),
-            crate::dpi::scale(342, dlg_dpi),
-            crate::dpi::scale(80, dlg_dpi),
-            crate::dpi::scale(28, dlg_dpi),
-        ],
-        dlg,
-        ID_ROADMAP_CLOSE,
-    );
+    let body_hwnd = ctrl("EDIT", &body, edit_style, WS_EX_CLIENTEDGE, body_r, dlg, ID_ROADMAP_BODY);
+    let close_btn = ctrl("BUTTON", "Close", WS_TABSTOP | BS_DEFPUSHBUTTON as u32, 0, close_r, dlg, ID_ROADMAP_CLOSE);
     if !font.is_null() {
         SendMessageW(body_hwnd, WM_SETFONT, font as WPARAM, 1);
         SendMessageW(close_btn, WM_SETFONT, font as WPARAM, 1);
@@ -197,11 +184,16 @@ pub unsafe fn show_roadmap_dialog(owner: HWND, dest: &RoadmapDestination) -> boo
 
     let mut msg: MSG = std::mem::zeroed();
     while IsWindow(dlg) != 0 && GetMessageW(&mut msg, null_mut(), 0, 0) > 0 {
+        if msg.message == WM_KEYDOWN && msg.wParam == 0x0D {
+            DestroyWindow(dlg);
+            continue;
+        }
         if IsDialogMessageW(dlg, &msg) == 0 {
             TranslateMessage(&msg);
             DispatchMessageW(&msg);
         }
     }
+    ACTIVE_DIALOG.store(0, Ordering::SeqCst);
 
     if disable_owner {
         EnableWindow(owner, 1);

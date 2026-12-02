@@ -3,7 +3,18 @@ pub mod data;
 pub mod dialog;
 pub mod layout;
 
-use windows_sys::Win32::Foundation::HWND;
+use windows_sys::Win32::{
+    Foundation::HWND,
+    UI::WindowsAndMessaging::{
+        GetDlgCtrlID, GetNextDlgTabItem, SendMessageW, MSG, WM_COMMAND, WM_KEYDOWN,
+    },
+};
+
+#[link(name = "user32")]
+extern "system" {
+    fn GetKeyState(vkey: i32) -> i16;
+    fn SetFocus(hwnd: HWND) -> HWND;
+}
 
 pub use data::{
     RoadmapDestination, CMD_ROADMAP_BASE, CMD_ROADMAP_LAST, READ_ONLY_DISCLAIMER,
@@ -22,6 +33,26 @@ pub unsafe fn handle_command(owner: HWND, cmd: usize) -> bool {
     false
 }
 
+/// Handles Enter on roadmap/rail buttons and prevents Tab trap in multiline Home prompt (408).
+pub unsafe fn activate_enter(owner: HWND, msg: &MSG) -> bool {
+    if msg.message != WM_KEYDOWN {
+        return false;
+    }
+    let id = GetDlgCtrlID(msg.hwnd) as usize;
+    if msg.wParam == 0x09 {
+        let next = GetNextDlgTabItem(owner, msg.hwnd, i32::from(GetKeyState(0x10) < 0));
+        if !next.is_null() {
+            SetFocus(next);
+            return true;
+        }
+    }
+    if msg.wParam == 0x0D && (is_roadmap_cmd(id) || id == 110) {
+        SendMessageW(owner, WM_COMMAND, id, msg.hwnd as isize);
+        return true;
+    }
+    false
+}
+
 pub fn is_roadmap_cmd(cmd: usize) -> bool {
     (CMD_ROADMAP_BASE..=CMD_ROADMAP_LAST).contains(&cmd)
 }
@@ -32,6 +63,19 @@ pub fn destination_by_cmd(cmd: usize) -> Option<&'static RoadmapDestination> {
 
 pub fn destination_by_id(id: &str) -> Option<&'static RoadmapDestination> {
     ROADMAP_DESTINATIONS.iter().find(|d| d.id == id)
+}
+
+/// Computes `(body_rect, close_rect)` inside a dialog client area `(cw, ch)` at `dpi`.
+pub fn compute_dialog_layout(cw: i32, ch: i32, dpi: u32) -> ([i32; 4], [i32; 4]) {
+    let pad = crate::dpi::scale(14, dpi).min(cw / 10).min(ch / 10).max(4);
+    let gap = crate::dpi::scale(10, dpi).max(4);
+    let btn_w = crate::dpi::scale(80, dpi).min((cw - pad * 2).max(40));
+    let btn_h = crate::dpi::scale(28, dpi).min((ch - pad * 2).max(20));
+    let close_x = (cw - pad - btn_w).max(pad);
+    let close_y = (ch - pad - btn_h).max(pad);
+    let body_w = (cw - pad * 2).max(40);
+    let body_h = (close_y - pad - gap).max(40);
+    ([pad, pad, body_w, body_h], [close_x, close_y, btn_w, btn_h])
 }
 
 pub fn format_dialog_title(dest: &RoadmapDestination) -> String {
@@ -120,6 +164,16 @@ mod tests {
             assert_eq!(dest.blockers.len(), 3);
             assert_eq!(dest.acceptance_criteria.len(), 3);
             assert!(bodies.insert(body));
+        }
+    }
+
+    #[test]
+    fn dialog_layout_keeps_close_and_body_inside_client_at_all_dpis() {
+        for &(cw, ch, dpi) in &[(544, 381, 96), (544, 381, 120), (680, 476, 120), (816, 572, 144)] {
+            let (b, c) = compute_dialog_layout(cw, ch, dpi);
+            assert!(b[0] >= 0 && b[1] >= 0 && b[0] + b[2] <= cw && b[1] + b[3] <= ch);
+            assert!(c[0] >= 0 && c[1] >= 0 && c[0] + c[2] <= cw && c[1] + c[3] <= ch);
+            assert!(b[1] + b[3] <= c[1], "body must stay above close button");
         }
     }
 }

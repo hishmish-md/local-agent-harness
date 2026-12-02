@@ -320,6 +320,7 @@ fn main() {
             if receipt_view::filter(&m)
                 || receipt_view::activate_opener(hwnd, &m)
                 || views::crew_run_panel::activate_enter(hwnd, &m)
+                || roadmap_ui::activate_enter(hwnd, &m)
             {
                 continue;
             }
