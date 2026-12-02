@@ -1,3 +1,6 @@
+#[path = "models_guidance.rs"]
+pub mod guidance;
+
 use super::{
     btn, combo, data::validate_manifest_policy, edit_line, edit_multi, get_combo_sel, get_text,
     lbl, set_combo_sel, set_multi_text, set_text, state::STATE,
@@ -18,6 +21,12 @@ const ID_RESULT_EDIT: usize = 609;
 
 const MODES: [&str; 3] = ["offline", "simulated", "live-blocked"];
 const ID_BOUNDARIES: usize = 610;
+const ID_READINESS_BTN: usize = 611;
+
+thread_local! {
+    static TRACKER: std::cell::RefCell<guidance::ReadinessTracker> =
+        std::cell::RefCell::new(guidance::ReadinessTracker::default());
+}
 
 fn run_check(pin: &str, manifest: &str, mode_idx: usize) -> String {
     let mode = MODES.get(mode_idx).copied().unwrap_or("offline");
@@ -44,8 +53,14 @@ fn run_check(pin: &str, manifest: &str, mode_idx: usize) -> String {
     lines.join("\n")
 }
 
+fn current_fp(pin: &str, manifest: &str, mode_idx: usize) -> String {
+    let mode = MODES.get(mode_idx).copied().unwrap_or("offline");
+    guidance::ReadinessTracker::fingerprint(pin, manifest, mode)
+}
+
 pub(crate) unsafe fn refresh_runtime_status(hwnd: HWND) {
-    set_text(hwnd, ID_STATUS_LBL, crate::qat::status_line());
+    let status = TRACKER.with(|t| t.borrow().status_label());
+    set_text(hwnd, ID_STATUS_LBL, status);
 }
 
 pub unsafe fn render(hwnd: HWND) {
@@ -54,38 +69,22 @@ pub unsafe fn render(hwnd: HWND) {
         if st.model_result.is_empty() {
             st.model_result = run_check(&st.model_pin, &st.model_manifest, st.model_sim_index);
         }
-        (
-            st.model_pin.clone(),
-            st.model_sim_index,
-            st.model_manifest.clone(),
-            st.model_result.clone(),
-        )
+        (st.model_pin.clone(), st.model_sim_index, st.model_manifest.clone(), st.model_result.clone())
     });
-
-    lbl(
-        hwnd,
-        crate::qat::status_line(),
-        195,
-        150,
-        610,
-        18,
-        ID_STATUS_LBL,
-    );
+    let fp = current_fp(&pin, &manifest, mode_idx);
+    let status = TRACKER.with(|t| {
+        let mut tr = t.borrow_mut();
+        tr.invalidate_if_changed(&fp);
+        tr.status_label()
+    });
+    lbl(hwnd, status, 195, 150, 610, 18, ID_STATUS_LBL);
     lbl(hwnd, "SHA-256 Pin:", 195, 177, 85, 18, ID_LBL_PIN);
     edit_line(hwnd, &pin, 285, 174, 330, 22, ID_PIN_EDIT);
     lbl(hwnd, "Mode:", 622, 177, 40, 18, ID_LBL_MODE);
     combo(hwnd, 665, 174, 140, 110, ID_MODE_COMBO, &MODES, mode_idx);
-
     lbl(hwnd, "Manifest JSON:", 195, 204, 120, 18, ID_LBL_MANIFEST);
-    btn(
-        hwnd,
-        "Check Manifest Policy",
-        480,
-        202,
-        165,
-        24,
-        ID_CHECK_BTN,
-    );
+    btn(hwnd, "Check readiness", 320, 202, 145, 24, ID_READINESS_BTN);
+    btn(hwnd, "Check Manifest Policy", 475, 202, 170, 24, ID_CHECK_BTN);
     btn(hwnd, "Reset Sample", 655, 202, 150, 24, ID_SAMPLE_BTN);
 
     lbl(hwnd, "Release Manifest Pin: policy check only; no file verification.\r\nEmbedded Gemma: pinned QAT GGUF; see live runtime status above.\r\nBrowser Network Isolation: fixture only; no browser runtime started.", 195, 231, 610, 52, ID_BOUNDARIES);
@@ -95,6 +94,43 @@ pub unsafe fn render(hwnd: HWND) {
 
 pub unsafe fn command(hwnd: HWND, id: usize) -> bool {
     match id {
+        ID_READINESS_BTN => {
+            let pin = get_text(hwnd, ID_PIN_EDIT);
+            let manifest = get_text(hwnd, ID_MANIFEST_EDIT);
+            let mode_idx = get_combo_sel(hwnd, ID_MODE_COMBO).unwrap_or(0);
+            let mode = MODES.get(mode_idx).copied().unwrap_or("offline");
+            let fp = current_fp(&pin, &manifest, mode_idx);
+            let policy_ok = validate_manifest_policy(&pin, &manifest, mode != "offline").ok;
+            let (status, summary) = TRACKER.with(|t| {
+                let mut tr = t.borrow_mut();
+                tr.begin_check(&fp);
+                let outcome = guidance::probe_local_runtime();
+                tr.apply_probe(&fp, mode, policy_ok, outcome);
+                (tr.status_label(), tr.summary_text())
+            });
+            let out = format!("{summary}\n\n{}", run_check(&pin, &manifest, mode_idx));
+            STATE.with(|s| {
+                let mut st = s.borrow_mut();
+                st.model_pin = pin;
+                st.model_manifest = manifest;
+                st.model_sim_index = mode_idx;
+                st.model_result = out.clone();
+            });
+            set_text(hwnd, ID_STATUS_LBL, status);
+            set_multi_text(hwnd, ID_RESULT_EDIT, &out);
+            true
+        }
+        ID_PIN_EDIT | ID_MANIFEST_EDIT => {
+            let pin = get_text(hwnd, ID_PIN_EDIT);
+            let manifest = get_text(hwnd, ID_MANIFEST_EDIT);
+            let mode_idx = get_combo_sel(hwnd, ID_MODE_COMBO).unwrap_or(0);
+            let fp = current_fp(&pin, &manifest, mode_idx);
+            let invalidated = TRACKER.with(|t| t.borrow_mut().invalidate_if_changed(&fp));
+            if invalidated {
+                refresh_runtime_status(hwnd);
+            }
+            true
+        }
         ID_CHECK_BTN => {
             let pin = get_text(hwnd, ID_PIN_EDIT);
             let manifest = get_text(hwnd, ID_MANIFEST_EDIT);
@@ -131,6 +167,9 @@ pub unsafe fn command(hwnd: HWND, id: usize) -> bool {
                         st.model_manifest = manifest;
                         st.model_result = out.clone();
                     });
+                    let fp = current_fp(&get_text(hwnd, ID_PIN_EDIT), &get_text(hwnd, ID_MANIFEST_EDIT), sel);
+                    TRACKER.with(|t| { t.borrow_mut().invalidate_if_changed(&fp); });
+                    refresh_runtime_status(hwnd);
                     set_multi_text(hwnd, ID_RESULT_EDIT, &out);
                 }
             }
@@ -154,6 +193,9 @@ pub unsafe fn command(hwnd: HWND, id: usize) -> bool {
             });
             set_text(hwnd, ID_PIN_EDIT, sample_pin);
             set_combo_sel(hwnd, ID_MODE_COMBO, 0);
+            let fp = current_fp(sample_pin, &sample_manifest, 0);
+            TRACKER.with(|t| { t.borrow_mut().invalidate_if_changed(&fp); });
+            refresh_runtime_status(hwnd);
             set_multi_text(hwnd, ID_MANIFEST_EDIT, &sample_manifest);
             set_multi_text(hwnd, ID_RESULT_EDIT, &out);
             true
