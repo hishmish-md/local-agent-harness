@@ -48,6 +48,9 @@ unsafe fn update_chrome(hwnd: HWND) {
 }
 
 unsafe fn show_view(hwnd: HWND, index: usize) {
+    if index != 5 {
+        views::models::on_view_close();
+    }
     views::render(hwnd, index);
     native_layout::reset_view(hwnd);
     native_layout::apply(hwnd, RAIL_COLLAPSED.get());
@@ -131,6 +134,7 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
         WM_TIMER if wp == 1 => {
             views::timed_demo::tick();
             views::crew_run_panel::refresh(hwnd);
+            views::models::poll_probe(hwnd);
             0
         }
         operator::READY => {
