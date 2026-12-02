@@ -7,6 +7,7 @@ pub mod isolation;
 pub mod models;
 pub mod observer_consent;
 pub mod portable;
+pub mod qualification_ui;
 pub mod readiness;
 pub mod record_replay;
 pub mod seat_settings;
