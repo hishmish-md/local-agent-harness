@@ -1,0 +1,19 @@
+{
+  "settings": {
+    "files": {
+      "settings_removal/Contract.ps1": "3b9f44fcd5bf99b59a18eac83773552483b63e834c2ecc81b2625af22a6b1723",
+      "settings_removal/Guest.ps1": "2f00587b01b1ca8870897bacd1e11cf7fd30a75e062ea9854e867743c873a014",
+      "settings_removal/SettingsUI.ps1": "83e1be65c3beaf523193e7ecf6181efc4cb9099c1ebea15abaf01c0c023026f4"
+    },
+    "revision": "f4bca774748e9d93a564729c017a12e89b6a34b1"
+  },
+  "verifiers": {
+    "files": {
+      "offline_lifecycle/runner.py": "8ab7a6186c4cbffa23f418c98973784a7d5e19ce88d63911fabe3a7d63b0f7d1",
+      "offline_setup/verify.py": "445f01175c62e9ebba150e2ec915598652b1a44e0e05c99b74f6ca673364c6c3",
+      "setup_guest_evidence/collect.py": "35c1ad9b6a71d66075f7a101074d34bda3ba8159e2f73c4eea41913b0d740a33",
+      "upgrade_compat/verify.py": "7945db8b56203c2dc6d324b15e3bfce003f7283196ab38d1df0b77bc11ae4f7a"
+    },
+    "revision": "594a45f96c84e3c0d7207ba55d40275796712f8d"
+  }
+}
