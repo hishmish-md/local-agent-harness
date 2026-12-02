@@ -5,6 +5,7 @@ pub mod data;
 pub mod home;
 pub mod isolation;
 pub mod models;
+pub mod observer_consent;
 pub mod portable;
 pub mod readiness;
 pub mod settings;
