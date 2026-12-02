@@ -9,10 +9,11 @@ From the repo root in Windows PowerShell 5.1:
 ```powershell
 powershell.exe -NoProfile -NonInteractive -File rust/native_acceptance/settings_removal/Guest.ps1
 powershell.exe -NoProfile -NonInteractive -File rust/native_acceptance/settings_removal/SelfTest.ps1
+powershell.exe -NoProfile -NonInteractive -File rust/native_acceptance/settings_removal/Test-SettingsUI.ps1
 powershell.exe -NoProfile -NonInteractive -File rust/native_acceptance/settings_removal/Guest.ps1 -Mode settings
 ```
 
-The first two commands exit `0` with `selftest_passed`. They parse the four scripts and test invented observations and actual no-opt-in guard refusals; they do not open Settings or create files or registry keys. The third must exit `3`, `blocked_guest_required`, even in a guest without the required explicit inputs. On a normal host the self-test also confirms that spoofing the child process's `USERNAME` does not authorize it.
+The first two commands exit `0` with `selftest_passed`. They parse the four core scripts and test invented observations and actual no-opt-in guard refusals. The third exercises desktop/window/row selection with synthetic UI Automation nodes, including a visible Settings window when the process reports a zero main-window handle. None opens Settings or creates fixture files or registry keys. The last must exit `3`, `blocked_guest_required`, even in a guest without the required explicit inputs. On a normal host the self-test also confirms that spoofing the child process's `USERNAME` does not authorize it.
 
 ## Replay in a fresh disposable guest
 
@@ -57,7 +58,7 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File C:\CrewSettingsSou
 $LASTEXITCODE
 ```
 
-`-FreshSnapshot` attests that the operator has started a new disposable guest with the config above. The runner checks account, build, local guest profile, absence of a reported connected non-loopback network adapter, exact mount and source hashes. Those checks do **not** certify the hypervisor, freshness, or network isolation independently. `RemoteSigned` applies only to the PowerShell process in the guest. If a probe or script execution is blocked, record the blocker and stop; do not loosen host policies.
+`-FreshSnapshot` attests that the operator has started a new disposable guest with the config above. The runner checks account, build, local guest profile, absence of a reported connected non-loopback network adapter, exact mount and source hashes. Those checks do **not** certify the hypervisor, freshness, or network isolation independently. Recompute all three source pins from the corrected revision before replay. Discovery checks desktop UI Automation children, Settings process ownership (including a hosted frame), the Installed apps heading, the exact search value, and ListItem/DataItem rows. A provider that exposes no supported row type is not a positive match. `RemoteSigned` applies only to the PowerShell process in the guest. If a probe or script execution is blocked, record the blocker and stop; do not loosen host policies.
 
 ## Expected observations
 

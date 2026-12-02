@@ -196,8 +196,7 @@ try {
         Write-Host "In Installed apps, search for this exact synthetic name: $name"
         Write-Host 'Do not open a row menu yet. Switch back here when the search settles.'
         if ((Read-Host 'Type CHECK to verify the filtered Settings view') -cne 'CHECK') { throw 'missing_ui_witness' }
-        $data.exact_before = Get-ExactSettingsCount $name
-        if ($data.exact_before -ne 1) { throw 'wrong_or_ambiguous_entry' }
+        $data.exact_before = Get-ExactSettingsCount $name -RequireUnique
         Assert-ExactFixture
         Write-Host "UI Automation found one exact Settings entry. Verify the single row visually: $name"
         if ($Mode -ceq 'cancel') {
@@ -205,7 +204,7 @@ try {
             Write-Host 'On that row only, open the uninstall confirmation and dismiss it. Do NOT confirm Uninstall.'
         } else {
             Write-Fixed $armed 'settings'
-            Write-Host 'On that row only, choose Uninstall and confirm in Settings. Do not use any command line to uninstall.'
+            Write-Host 'Open the menu on that exact row only. Confirm Uninstall only if the confirmation names the same full fixture. Do not use a command line to uninstall.'
         }
         $expected = if ($Mode -ceq 'cancel') { 'CANCELLED IN SETTINGS' } else { 'CONFIRMED IN SETTINGS' }
         if ((Read-Host "After the action, type $expected") -cne $expected) { throw 'missing_ui_witness' }
