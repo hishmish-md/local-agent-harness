@@ -8,6 +8,7 @@ pub mod models;
 pub mod observer_consent;
 pub mod portable;
 pub mod readiness;
+pub mod record_replay;
 pub mod settings;
 pub mod skill_creator;
 pub mod skills;
