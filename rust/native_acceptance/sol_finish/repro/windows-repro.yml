@@ -1,0 +1,43 @@
+# Inactive template. Astra alone decides whether to activate it.
+name: Windows repro source check
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native-exe:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    runs-on: [self-hosted, Windows, X64, crew-repro-provisioned]
+    timeout-minutes: 35
+    steps:
+      - name: Check out approved source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Run acceptance controls without private inputs
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Remove-Item Env:PYTHONHOME, Env:PYTHONPATH -ErrorAction SilentlyContinue
+          python -B -m rust.native_acceptance.sol_finish.repro.verify --self-test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B -m unittest discover -s rust/native_acceptance/sol_finish/repro -v
+          exit $LASTEXITCODE
+      - name: Compare two locked offline builds
+        shell: pwsh
+        env:
+          SOURCE_REVISION: ${{ github.sha }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Remove-Item Env:PYTHONHOME, Env:PYTHONPATH -ErrorAction SilentlyContinue
+          if (-not $env:CREW_REPRO_CACHE -or -not $env:CREW_REPRO_GNU_BIN) { exit 3 }
+          $work = Join-Path $env:RUNNER_TEMP ('crew-repro-' + [guid]::NewGuid().ToString('N'))
+          $summary = python -B -m rust.native_acceptance.sol_finish.repro.build `
+            --repo "$env:GITHUB_WORKSPACE" --source "$env:SOURCE_REVISION" --workspace "$work" `
+            --cargo-cache "$env:CREW_REPRO_CACHE" --gnu-bin "$env:CREW_REPRO_GNU_BIN"
+          $code = $LASTEXITCODE
+          Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value $summary
+          exit $code
