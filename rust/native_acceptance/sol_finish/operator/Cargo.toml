@@ -1,0 +1,12 @@
+[package]
+name = "sol-operator-evidence"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+gemma-fixture-gate = { path = "../../../gemma_fixture_gate" }
+pw_consent = { path = "../../../parallel_wave/consent" }
+pw_lifecycle = { path = "../../../parallel_wave/lifecycle" }
+pw_receipt = { path = "../../../parallel_wave/receipt" }
+serde_json = "1"

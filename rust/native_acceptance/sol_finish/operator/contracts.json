@@ -1,0 +1,19 @@
+{
+  "files": {
+    "rust/app/src/flow.rs": "367b7aa1d59bcaa8ab07a1a604306f638f07afeeb6baa922431430cfb3cc719f",
+    "rust/app/src/operator.rs": "68f8c8cf8454b3218eaf73c1a69d67c829513a027961778aa8797c56b2e8aa0a",
+    "rust/app/src/qat.rs": "20cca34cf7bc66c1fac7574b2605438c41bb89ada6c022f9e2823e2900178f79",
+    "rust/app/src/receipt_file.rs": "306a6f791a4074ec966bb2da529023e93b69e4267a7467ac410b6fc00558bf77",
+    "rust/app/src/receipt_view/mod.rs": "6d4ddae1e0544f1d9ade8fe23eed0cb1e11f5444501fe33d5b42b0ca357f198d",
+    "rust/app/src/trace.rs": "826a79a6259d0b1f75254e2152088a11da76d6b181be47693a0e4f18ee1c6640",
+    "rust/gemma_fixture_gate/src/lib.rs": "ba5d6a630073a3830bbb558f93cfffad52503a974da9a66701f324638dce49c6",
+    "rust/native_acceptance/offline_setup/verify.py": "445f01175c62e9ebba150e2ec915598652b1a44e0e05c99b74f6ca673364c6c3",
+    "rust/native_acceptance/release_inventory/inventory.py": "9202e63a4fe5269b196f5df0e2c3ed63b2b5d246c5d11bd6fd4f1129972da853",
+    "rust/native_acceptance/setup_guest_evidence/collect.py": "35c1ad9b6a71d66075f7a101074d34bda3ba8159e2f73c4eea41913b0d740a33",
+    "rust/parallel_wave/consent/src/lib.rs": "f1c4275c8b40c81d9cf0075169dd0556807f8795197038ed3a3672fc46f51167",
+    "rust/parallel_wave/lifecycle/src/lib.rs": "fd497d7c4767cb63ead937e4d1df36b3f5f234a35ead9ad90aa7746fbcfcf511",
+    "rust/parallel_wave/lifecycle/src/native_stop.rs": "4645da3016f6bcd924967e5f7261fc09662896da6818d38d8e755fae39607adb",
+    "rust/parallel_wave/receipt/src/lib.rs": "b6499ad51924c218d97fe2b9451e83ac8473351f18d1acf59b663be7e0beee5b"
+  },
+  "revision": "594a45f96c84e3c0d7207ba55d40275796712f8d"
+}
