@@ -1,0 +1,14 @@
+[workspace]
+resolver = "2"
+members = [
+    "accessibility",
+    "consent",
+    "lifecycle",
+    "packaging",
+    "parity",
+    "planner",
+    "receipt",
+    "roster",
+    "settings",
+    "skills",
+]

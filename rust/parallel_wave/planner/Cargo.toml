@@ -1,0 +1,7 @@
+[package]
+name = "pw_planner"
+version = "0.1.0"
+edition = "2021"
+description = "Deterministic planner and roadmap state machine and rollup library"
+
+[dependencies]

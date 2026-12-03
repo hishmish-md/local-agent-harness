@@ -1,0 +1,7 @@
+[package]
+name = "pw_accessibility"
+version = "0.1.0"
+edition = "2021"
+description = "Pure-Rust accessibility, live-region, reduced-motion, focus-preservation, and unambiguous status copy policy model and validator."
+
+[dependencies]

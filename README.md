@@ -1,4 +1,8 @@
-# Local Agent Harness | start-to-release plan
+# Crew | Windows source preview
+
+[Build the native source preview and read the roadmap](docs/SOURCE-PREVIEW.md). This branch contains source, not an installer or a model. The planning documents below describe targets, not shipped features.
+
+## Historical start-to-release plan
 
 **Joining from the second PC? Paste [one setup prompt into Hermes](docs/FRIEND-HERMES.md); no manual Git required.** [Manual alternative for the two friend peers](docs/FRIEND-PROMPTS.md).
 This is a planning baseline, not an implemented or approved release. [Coordination](COORDINATION.md) maps the six workstreams to four seats: owner Astra (main coordinator), owner Gemini Neon High, and friend Sol and friend Neon as peers. Start with your linked handoff there; [model labels](MODELS.md) are not readiness claims.
